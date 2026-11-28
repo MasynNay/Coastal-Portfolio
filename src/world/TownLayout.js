@@ -246,7 +246,8 @@ export const townProps = [
   {
     id: "seesaw",
     x: 22.1,
-    z: 4.1,
+    // Keep the skateboard's westbound lane open along the playground edge.
+    z: 3.35,
     h: 1.6,
   },
   {
