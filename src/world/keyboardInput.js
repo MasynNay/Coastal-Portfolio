@@ -234,12 +234,14 @@ export function createKeyboardInput(
         0.1 + 0.9 * Math.exp(-Math.max(0, performance.now() - press.down) / 60)
       );
     },
-    clear(reason = "stop") {
+    clear(reason = "stop", preserveActions = false) {
       record(reason);
       releases.forEach(clearTimeout);
       releases.clear();
       presses.clear();
-      actionKeys.clear();
+      // E starts/leaves a ride, which clears movement in the same keydown.
+      // Keep that press latched until keyup so OS repeat cannot re-enter it.
+      if (!preserveActions) actionKeys.clear();
       keys.clear();
     },
     dispose() {

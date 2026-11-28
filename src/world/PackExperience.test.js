@@ -2,6 +2,8 @@ import {
   packs,
   openPack,
   cardArt,
+  cardArtSources,
+  alternateScan,
   cardCatalog,
   checklistProgress,
 } from "./CardCatalog";
@@ -18,8 +20,34 @@ import { tearDistance } from "./TearPack";
 import { createNoFace, readGold } from "./NoFace";
 import { createPlayground, equipmentPoint, seesawSeat } from "./Playground";
 import { townProps, townDecor, mailboxes, buildings } from "./TownLayout";
+import { scheduleFlip, flipDuration } from "./TrampolineMotion";
 
 beforeEach(() => localStorage.clear());
+test("every indexed card has artwork at both thumbnail and inspection size", () => {
+  expect(cardCatalog).toHaveLength(21432);
+  expect(
+    cardCatalog.filter((c) => !cardArt(c) || !cardArt(c, true)),
+  ).toHaveLength(0);
+  expect(
+    cardCatalog.filter(
+      (c) => cardArt(c)?.includes("assets.tcgdex.net") && !alternateScan(c.id),
+    ),
+  ).toHaveLength(0);
+  for (const id of [
+    "swsh4.5sv-SV001",
+    "swsh12.5gg-GG01",
+    "sm3.5-1",
+    "mep-Museum",
+    "sve-001",
+    "det1-25",
+  ]) {
+    const card = cardCatalog.find((c) => c.id === id);
+    expect(
+      cardArtSources(card).every((url) => url.startsWith("https://")),
+    ).toBe(true);
+    expect(cardArt(card, true)).toBeTruthy();
+  }
+});
 test("every pack gives five distinct Pokémon across thousands of rolls, including shiny and rare variants", () => {
   let seed = 27;
   const random = () =>
@@ -215,8 +243,13 @@ test("the net has distinct grip/pull and summit phases; the trampoline lifts a f
   expect(play.snapshot(1800).player.lift).toBeGreaterThan(0);
   expect(play.snapshot(60000).done).toBe(false);
   expect(play.trick(60000, () => 0)).toBe(true);
-  expect(play.snapshot(60475).player.rotation).toBeLessThan(-2);
-  expect(play.trick(60475)).toBe(false);
-  expect(play.trick(61000, () => 0.99)).toBe(true);
-  expect(play.snapshot(61250).player.spinScale).toBeLessThan(1);
+  const start = scheduleFlip(60000, null, () => 0).at;
+  expect(
+    play.snapshot(start + flipDuration * 0.55).player.rotation,
+  ).toBeLessThan(-2);
+  expect(play.trick(start + flipDuration * 0.55)).toBe(false);
+  expect(play.trick(start + flipDuration, () => 0.99)).toBe(true);
+  expect(play.snapshot(start + flipDuration * 1.5).player.trickKind).toBe(
+    "full",
+  );
 });

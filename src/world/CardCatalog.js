@@ -1,5 +1,8 @@
 import curated from "./TradingCards.json";
 import official from "./OfficialCards.json";
+import restoredArtwork from "./CardArtworkFallbacks.json";
+import verifiedArtwork from "./CardArtworkVerified.json";
+import scanAlternates from "./CardScanAlternates.json";
 import { cardArt as legacyArt, pokemonNames } from "./LegacyCards";
 export { pokemonNames } from "./LegacyCards";
 
@@ -36,6 +39,8 @@ const sets = official.sets.map((s, i) => {
   const cards = s.cards.map(([key, number, name, rarityIndex, path]) => {
     const rarity = official.rarities[rarityIndex] || "Unclassified";
     const url = path ? (/^https:\/\//.test(path) ? path : assets + path) : null;
+    const restored = restoredArtwork[key];
+    const verified = verifiedArtwork[key];
     return (
       oldCards.get(key) || {
         id: key,
@@ -44,8 +49,9 @@ const sets = official.sets.map((s, i) => {
         dexId: name,
         rarity,
         tier: tierFor(rarity, name),
-        image: url && `${url}/high.webp`,
-        thumbnail: url && `${url}/low.webp`,
+        image: url ? `${url}/high.webp` : verified || restored?.[1],
+        thumbnail: url ? `${url}/low.webp` : verified || restored?.[0],
+        artworkNote: restored?.[2] || null,
         setId: id,
         pack: s.name,
         holo: /holo|shiny|illustration/i.test(rarity),
@@ -94,6 +100,34 @@ export const cardArt = (card, detail = false) => {
       : printing.thumbnail
     : legacyArt(card, detail);
 };
+export function alternateScan(id, detail = false) {
+  if (verifiedArtwork[id]) return verifiedArtwork[id];
+  const entry = scanAlternates[id];
+  if (!entry) return null;
+  if (Array.isArray(entry)) return entry[detail ? 1 : 0];
+  const value = entry.slice(2);
+  return entry.startsWith("p:")
+    ? `https://images.pokemontcg.io/${value}${detail ? "_hires" : ""}.png`
+    : `https://tcgplayer-cdn.tcgplayer.com/product/${value}_${detail ? 400 : 200}w.jpg`;
+}
+export function cardArtSources(card, detail = false) {
+  const restored = restoredArtwork[card.id];
+  return [
+    ...new Set(
+      [
+        alternateScan(card.id, detail),
+        cardArt(card, detail),
+        alternateScan(card.id, !detail),
+        cardArt(card, !detail),
+        ...(restored
+          ? detail
+            ? [restored[1], restored[0]]
+            : [restored[0], restored[1]]
+          : []),
+      ].filter(Boolean),
+    ),
+  ];
+}
 export const isChase = (card) =>
   !["Common", "Uncommon", "Rare"].includes(card.tier);
 const take = (pool, random) =>

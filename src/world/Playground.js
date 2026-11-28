@@ -1,4 +1,6 @@
 import { movementDirection } from "./animation";
+import { personHeight } from "./Movement";
+import { mountTime, scheduleFlip, trampolineMotion } from "./TrampolineMotion";
 
 export const playgroundActivities = {
   playhouse: "Go Down the Slide",
@@ -7,7 +9,7 @@ export const playgroundActivities = {
   "picnic-table": "Sit at the Playground Table",
   trampoline: "Bounce on the Trampoline",
   "climbing-dome": "Climb the Dome",
-  basketball: "Shoot Hoops",
+  zipline: "Ride the Zipline",
   roundabout: "Ride the Merry-Go-Round",
 };
 const ratios = {
@@ -16,7 +18,7 @@ const ratios = {
   seesaw: 303 / 166,
   "picnic-table": 256 / 237,
   trampoline: 256 / 144,
-  basketball: 208 / 160,
+  zipline: 400 / 202,
   "climbing-dome": 256 / 200,
 };
 const clamp = (t) => Math.max(0, Math.min(1, t));
@@ -57,6 +59,51 @@ export function swingSeat(prop, tilt, slot = 0) {
     x: seat.x + Math.sin(tilt) * 0.08,
     z: seat.z + Math.sin(tilt) * 0.6 - (1 - Math.cos(tilt)) * prop.h * 0.62,
   };
+}
+// Measured from the illustrated eyelets on the cable. The travel ends before
+// the posts, leaving the rider a safe landing area rather than clipping wood.
+export function ziplineCable(prop, t) {
+  return mix(
+    equipmentPoint(prop, 0.29, 0.198),
+    equipmentPoint(prop, 0.755, 0.326),
+    clamp(t),
+  );
+}
+export function drawZiplineTrolley(ctx, at, unit, prop, t = 0, body = 2.25) {
+  const c = ziplineCable(prop, t),
+    p = at(c.x, c.z),
+    drop = unit * 0.19;
+  ctx.save();
+  ctx.strokeStyle = "#3a3936";
+  ctx.lineWidth = Math.max(2, unit * 0.045);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x, p.y + drop);
+  ctx.stroke();
+  ctx.strokeStyle = "#c3aa72";
+  ctx.lineWidth = Math.max(2, unit * 0.065);
+  ctx.beginPath();
+  ctx.moveTo(p.x - unit * body * 0.23, p.y + drop);
+  ctx.lineTo(p.x + unit * body * 0.23, p.y + drop);
+  ctx.stroke();
+  ctx.fillStyle = "#266d70";
+  ctx.strokeStyle = "#4f422e";
+  ctx.lineWidth = unit * 0.035;
+  ctx.beginPath();
+  ctx.roundRect(
+    p.x - unit * 0.12,
+    p.y - unit * 0.095,
+    unit * 0.24,
+    unit * 0.19,
+    unit * 0.045,
+  );
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#e8bc62";
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, unit * 0.055, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 // Approach the slide along its outside edge and front apron. The ladder is the
 // only elevated route; the roof and chute are never part of a walking path.
@@ -122,7 +169,13 @@ export function createPlayground() {
   let current = null;
   return {
     active: () => !!current,
-    start(prop, player, partner, time, { npc = false, slot = 0 } = {}) {
+    start(
+      prop,
+      player,
+      partner,
+      time,
+      { npc = false, slot = 0, character = player.id } = {},
+    ) {
       if (current || !playgroundActivities[prop.id]) return false;
       current = {
         prop,
@@ -131,23 +184,18 @@ export function createPlayground() {
         started: time,
         npc,
         slot,
+        character,
+        trick:
+          npc && prop.id === "trampoline" ? scheduleFlip(2700, null) : null,
         approach: prop.id === "playhouse" ? slideApproach(prop, player) : null,
       };
       return true;
     },
     trick(time, random = Math.random) {
-      if (
-        current?.prop.id !== "trampoline" ||
-        time - current.started < 1400 ||
-        (current.trick && time - current.trick.started < 950)
-      )
-        return false;
-      current.trick = {
-        started: time,
-        kind: ["backflip", "frontflip", "full"][
-          Math.min(2, Math.floor(random() * 3))
-        ],
-      };
+      if (current?.prop.id !== "trampoline") return false;
+      const next = scheduleFlip(time - current.started, current.trick, random);
+      if (!next) return false;
+      current.trick = next;
       return true;
     },
     stop() {
@@ -175,6 +223,11 @@ export function createPlayground() {
         celebrateTime = 0,
         lift = 0,
         spinScale = 1,
+        trampolineFrame = null,
+        trickKind = null,
+        matCompression = 0,
+        trolley = null,
+        hanging = false,
         seatWeight = null,
         returnPath = null,
         returnDuration = 1000;
@@ -300,50 +353,71 @@ export function createPlayground() {
           point = followPath(route, age / 850);
           direction = point.direction;
           stage = "approaching";
-        } else if (age < 1400) {
-          const t = (age - 850) / 550;
+        } else if (age < mountTime) {
+          const t = (age - 850) / (mountTime - 850);
           point = mix(front, station, ease(t));
           direction = 4;
           lift = Math.sin(t * Math.PI) * 0.62;
+          trampolineFrame = Math.round(5 + t * 7);
           stage = "mounting";
         } else {
           point = station;
-          direction = 0;
-          lift =
-            Math.abs(Math.sin((age - 1400) / 385)) *
-            0.8 *
-            ease((exitAt - age) / 500);
+          const motion = trampolineMotion(age, current.trick);
+          direction = motion.direction;
+          lift = motion.lift * ease((exitAt - age) / 500);
+          rotation = motion.rotation;
+          trampolineFrame = motion.frame;
+          trickKind = motion.kind;
+          matCompression = motion.matCompression;
           stage = "bouncing";
-          const trick = current.trick;
-          if (trick && time - trick.started < 950) {
-            const t = clamp((time - trick.started) / 950);
-            lift = Math.sin(t * Math.PI) * 1.35;
-            if (trick.kind === "full")
-              spinScale = 0.65 + 0.35 * Math.abs(Math.cos(t * Math.PI * 2));
-            else
-              rotation =
-                (trick.kind === "backflip" ? -1 : 1) * Math.PI * 2 * ease(t);
-            if (trick.kind === "full") direction = Math.round(t * 8) % 8;
-            crouch = true;
-          }
         }
-      } else if (prop.id === "basketball") {
-        const station = equipmentPoint(prop, 0.5, 1.36);
-        exitAt = 7600;
-        if (age < 850) {
-          point = mix(origin, station, ease(age / 850));
-          direction = movementDirection(
-            station.x - origin.x,
-            station.z - origin.z,
+      } else if (prop.id === "zipline") {
+        const front = equipmentPoint(prop, 0.17, 1.13),
+          bottom = equipmentPoint(prop, 0.17, 0.97),
+          platform = equipmentPoint(prop, 0.21, 0.67),
+          height = personHeight(current.character);
+        const hangAt = (t) => {
+          const cable = ziplineCable(prop, t);
+          return { x: cable.x, z: cable.z + height * 0.82 + 0.19 };
+        };
+        const landing = equipmentPoint(prop, 0.76, 1.04);
+        exitAt = 5900;
+        trolley = 0;
+        if (age < 950) {
+          point = followPath(
+            [origin, { x: origin.x, z: front.z }, front, bottom],
+            age / 950,
           );
+          direction = point.direction;
           stage = "approaching";
-        } else {
-          point = station;
+        } else if (age < 2050) {
+          const step = climbRungs(
+            [bottom, mix(bottom, platform, 0.5), platform],
+            (age - 950) / 1100,
+          );
+          point = step.position;
+          climbCycle = step.cycle;
+          climbing = true;
           direction = 4;
-          lift =
-            Math.max(0, Math.sin(((age - 850) / 1800) * Math.PI * 2)) * 0.16;
-          stage = "shooting-hoops";
+          stage = "climbing";
+        } else if (age < 2500) {
+          point = mix(platform, hangAt(0), ease((age - 2050) / 450));
+          direction = 2;
+          stage = "mounting";
+        } else if (age < 5100) {
+          trolley = ease((age - 2500) / 2600);
+          point = hangAt(trolley);
+          hanging = true;
+          direction = 4;
+          stage = "ziplining";
+        } else {
+          trolley = 1 - ease((age - 5100) / 800);
+          point = mix(hangAt(1), landing, ease((age - 5100) / 800));
+          direction = 2;
+          stage = "landing";
         }
+        returnPath = [landing, { x: landing.x, z: front.z }, front, origin];
+        returnDuration = 1300;
       } else if (prop.id === "climbing-dome") {
         const rungs = [
           [0.48, 0.96],
@@ -427,6 +501,11 @@ export function createPlayground() {
         crouch: crouch && !returning,
         rotation,
         spinScale,
+        trampolineFrame: returning ? null : trampolineFrame,
+        trickKind: returning ? null : trickKind,
+        matCompression,
+        hanging: hanging && !returning,
+        bodyHeight: personHeight(current.character),
         anchor: seated && !returning ? "hips" : "feet",
         seatWeight,
         moving: ["approaching", "platform", "returning", "landing"].includes(
@@ -446,6 +525,8 @@ export function createPlayground() {
         elapsed: age,
         tilt,
         slot: current.slot,
+        queuedTrick: current.trick?.at > age ? current.trick.kind : null,
+        trolley,
         player,
         partner,
         guest,
@@ -593,6 +674,59 @@ export function drawPlayground(
     });
     return;
   }
+  if (p.id === "trampoline" && activity.player.trampolineFrame != null) {
+    drawProp();
+    const rider = activity.player,
+      mat = at(p.x, p.z - p.h * (1 - 0.465));
+    const h = p.h * unit,
+      w = (h * 256) / 144;
+    // The spring surface compresses under the rider while the rim and legs
+    // stay fixed. Clip the original woven texture to the mat's inside edge.
+    const img = image?.("town-trampoline");
+    if (img && rider.matCompression > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(mat.x, mat.y, w * 0.348, h * 0.196, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(
+        img,
+        foot.x - w / 2,
+        foot.y - h + rider.matCompression * unit,
+        w,
+        h,
+      );
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.fillStyle = `rgba(10,25,31,${Math.max(0.12, 0.36 - rider.lift * 0.13)})`;
+    ctx.beginPath();
+    ctx.ellipse(
+      mat.x,
+      mat.y + unit * 0.028,
+      unit * (0.28 + rider.lift * 0.07),
+      unit * 0.085,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    ctx.restore();
+    drawPerson({ ...rider, lift: rider.lift - rider.matCompression }, true);
+    return;
+  }
+  if (p.id === "zipline") {
+    drawProp();
+    drawZiplineTrolley(
+      ctx,
+      at,
+      unit,
+      p,
+      activity.trolley || 0,
+      activity.player.bodyHeight,
+    );
+    drawPerson(activity.player, true);
+    return;
+  }
   // A visitor approaching the far side is behind the drawing, not standing
   // on its rooftop. The ladder/platform/slide poses are layered separately.
   const person = activity.player;
@@ -603,32 +737,6 @@ export function drawPlayground(
   if (behind) drawPerson(person, true);
   drawProp();
   if (!behind) drawPerson(person, true);
-  if (p.id === "basketball" && activity.player.stage === "shooting-hoops") {
-    const beat = ((activity.elapsed - 850) % 1800) / 1800;
-    const hand = at(person.x, person.z - 0.8),
-      rim = at(p.x, p.z - p.h * 0.61);
-    const t = Math.min(1, beat * 1.6),
-      position = {
-        x: hand.x + (rim.x - hand.x) * t,
-        y: hand.y + (rim.y - hand.y) * t - Math.sin(t * Math.PI) * unit * 1.05,
-      };
-    if (beat > 0.625) position.y += (beat - 0.625) * unit * 2.5;
-    ctx.save();
-    ctx.fillStyle = "#dc863d";
-    ctx.strokeStyle = "#684127";
-    ctx.lineWidth = Math.max(1, unit * 0.035);
-    ctx.beginPath();
-    ctx.arc(position.x, position.y, unit * 0.13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(position.x - unit * 0.12, position.y);
-    ctx.lineTo(position.x + unit * 0.12, position.y);
-    ctx.moveTo(position.x, position.y - unit * 0.12);
-    ctx.lineTo(position.x, position.y + unit * 0.12);
-    ctx.stroke();
-    ctx.restore();
-  }
   if (
     p.id === "playhouse" &&
     ["climbing", "platform"].includes(activity.player.stage)

@@ -302,7 +302,17 @@ export default function WorldMode() {
   // Saved unlocks seed the simulation once; new discoveries must not restart it.
   const initialSecrets = useRef(progress.secrets);
   const ability = status.trampoline
-    ? { label: "Trick", verb: "Do a trampoline flip" }
+    ? {
+        label:
+          status.trampolineTrick === "backflip"
+            ? "Backflip"
+            : status.trampolineTrick === "frontflip"
+              ? "Frontflip"
+              : status.trampolineTrick === "full"
+                ? "Full Twist"
+                : "Trick",
+        verb: "Do a trampoline flip",
+      }
     : status.playground
       ? null
       : status.character === "masyn" && status.outfit === "panem"
@@ -1140,6 +1150,12 @@ export default function WorldMode() {
                 The Acro and Mach bikes beside the playground take you on a
                 guided pond lap and return you to the starting spot. Approach a
                 bike and press E or tap its Ride action to begin.
+              </p>
+              <p>
+                At the playground, press E or tap an equipment action to start.
+                On the trampoline, press Q or tap Trick to queue a flip at the
+                next bounce. Press E or tap Leave the Playground Ride whenever
+                you want to step off.
               </p>
               <p>
                 Visits and discovered room secrets are saved on this device. No

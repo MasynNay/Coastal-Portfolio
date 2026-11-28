@@ -613,18 +613,20 @@ export function createWorld(host, callbacks) {
   function nearby() {
     // A passing resident should not steal a nearby equipment interaction.
     const priority = (p) =>
-      [
-        "skateboard",
-        "watercraft",
-        "surfboard",
-        "bike",
-        "playground",
-        "race",
-      ].includes(p.type) && p.distance < 2.1
-        ? 2
-        : ["duck", "dog"].includes(p.type) && p.distance < 1.8
-          ? 1
-          : 0;
+      p.type === "float" && p.distance < 1.05
+        ? 3
+        : [
+              "skateboard",
+              "watercraft",
+              "surfboard",
+              "bike",
+              "playground",
+              "race",
+            ].includes(p.type) && p.distance < 2.1
+          ? 2
+          : ["duck", "dog"].includes(p.type) && p.distance < 1.8
+            ? 1
+            : 0;
     return points()
       .map((p) => ({
         ...p,
@@ -644,6 +646,7 @@ export function createWorld(host, callbacks) {
   }
   function publish() {
     const selected = nearby();
+    const play = playground.snapshot(worldTime);
     const snapshot = {
       room,
       character,
@@ -687,8 +690,9 @@ export function createWorld(host, callbacks) {
                                       ? `Surf on your ${axolotlColors[character]} axolotl`
                                       : nearby()?.label || null,
       fishingPhase,
-      playground: playground.active(),
-      trampoline: playground.snapshot(worldTime)?.id === "trampoline",
+      playground: !!play,
+      trampoline: play?.id === "trampoline",
+      trampolineTrick: play?.player.trickKind || play?.queuedTrick || null,
       interactionBusy: beachActivities.busy() || !!groveSession,
       surfingBoard: surfRide.active(),
       surfTransitioning: surfRide.active() && !surfRide.manual(),
@@ -731,7 +735,10 @@ export function createWorld(host, callbacks) {
     surfRide.stop();
     waterRide.stop();
     skateRide.stop();
-    keyboardState?.clear(reason);
+    keyboardState?.clear(
+      reason,
+      reason === "playground-enter" || reason === "playground-exit",
+    );
     pointerInput?.clear();
     pathRunning = false;
     keys.clear();
@@ -806,7 +813,7 @@ export function createWorld(host, callbacks) {
     if (!playground.active()) return false;
     position = playground.stop();
     guestPause.release(worldTime);
-    stop();
+    stop("playground-exit");
     publish();
     requestDraw();
     return true;
@@ -915,7 +922,7 @@ export function createWorld(host, callbacks) {
         occupied.some((p) => p.id === duckTarget.id)
       )
         return;
-      stop();
+      stop("playground-enter");
       cancelAbility();
       const partner =
         duckTarget.id === "seesaw"
@@ -934,7 +941,11 @@ export function createWorld(host, callbacks) {
             )
           : null;
       if (duckTarget.id === "seesaw" && !partner) return;
-      if (playground.start(duckTarget, position, partner, worldTime)) {
+      if (
+        playground.start(duckTarget, position, partner, worldTime, {
+          character,
+        })
+      ) {
         if (partner) guestPause.hold(partner.id, worldTime);
         publish();
         requestDraw();
@@ -1642,6 +1653,7 @@ export function createWorld(host, callbacks) {
       !travelInProgress &&
       !fishingPhase &&
       (!activityBusy() ||
+        playground.active() ||
         waterRide.active() ||
         surfRide.active() ||
         skateRide.active() ||

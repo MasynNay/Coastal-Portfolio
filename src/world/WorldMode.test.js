@@ -250,6 +250,38 @@ test("Leave the Playground Ride remains enabled and calls the explicit cancellat
   act(() => leave.click());
   expect(game.leavePlayground).toHaveBeenCalledTimes(1);
 });
+test("the touch trampoline action calls the ability even while a ride is active", () => {
+  game.ability = jest.fn();
+  game.leavePlayground = jest.fn();
+  act(() =>
+    callbacks.onStatus({
+      ...status,
+      playground: true,
+      trampoline: true,
+      trampolineTrick: null,
+      prompt: "Leave the Playground Ride",
+      interactionBusy: true,
+    }),
+  );
+  const trick = host.querySelector(".world-ability-button");
+  expect(trick.textContent).toContain("Trick");
+  act(() => trick.click());
+  expect(game.ability).toHaveBeenCalledTimes(1);
+  act(() =>
+    callbacks.onStatus({
+      ...status,
+      playground: true,
+      trampoline: true,
+      trampolineTrick: "full",
+      prompt: "Leave the Playground Ride",
+    }),
+  );
+  expect(host.querySelector(".world-ability-button").textContent).toContain(
+    "Full Twist",
+  );
+  act(() => host.querySelector(".world-interact").click());
+  expect(game.leavePlayground).toHaveBeenCalledTimes(1);
+});
 
 test("wizard wardrobe equips a theme on the selected character through the dialog", () => {
   game.setCustomLook = jest.fn();

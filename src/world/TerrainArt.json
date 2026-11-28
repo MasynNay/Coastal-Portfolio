@@ -160,10 +160,10 @@
       "width": 256,
       "height": 200
     },
-    "town-basketball": {
-      "src": "/world/town-art/basketball.svg",
-      "width": 208,
-      "height": 160
+    "town-zipline": {
+      "src": "/world/town-art/zipline.png",
+      "width": 400,
+      "height": 202
     },
     "town-picnic-table": {
       "src": "/world/town-art/town-picnic-table.png",

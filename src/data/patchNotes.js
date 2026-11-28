@@ -2,6 +2,18 @@
 // the preceding production commit, rather than fictional in-game release notes.
 const patchNotes = [
   {
+    version: "1.8.5",
+    date: "November 28, 2026",
+    previousCommit: "2b4ab3ee27aec5249b8130eb22a935c922ad1050",
+    changes: [
+      "Fixed the keyboard input gate that blocked E and Q during playground activities. Holding E now leaves a ride once without immediately starting it again. The on-screen action uses the same cancellation path.",
+      "Choreographed trampoline anticipation, launch, tuck, rotation, extension and landing with the full-body poses of all 15 playable looks. Backflips, frontflips and full twists queue at the next bounce, and the mat compresses on contact.",
+      "Replaced the basketball hoop with an illustrated timber zipline. Climb to the platform, grip the trolley, glide across the cable, dismount, and return the trolley. Repositioned the seesaw for clearance.",
+      "Restored actual scans for all 1,622 previously missing artwork entries and added an independent source for the other 19,810 cards. Checked all 21,432 preferred thumbnail addresses, replaced broken scan links, and added automatic provider/resolution retries.",
+      "Prioritized a glass float directly beside the player over a nearby ride, so a hidden float cannot be blocked by an equipment interaction.",
+    ],
+  },
+  {
     version: "1.8.4",
     date: "November 28, 2026",
     previousCommit: "24d530964740decbd678c87d4a78b860ff43a211",

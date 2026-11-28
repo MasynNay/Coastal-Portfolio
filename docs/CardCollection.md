@@ -2,9 +2,13 @@
 
 The vending machine dispenses free sealed packs, one or ten at a time. Packs live in Inventory → Card Collection; dragging across the seal consumes one pack, while Quick Open and Open 10 Packs reveal five or fifty cards together. Rewards are saved before the reveal begins. Closing midway never awards them twice.
 
-The English physical TCG catalog contains 202 collections and 21,432 provider-indexed printings, including promotional sets. Digital-only Pokémon TCG Pocket sets are excluded. The six original collections retain their save identifiers. Some printings lack a provider scan and use a labeled placeholder until artwork is available.
+The English physical TCG catalog contains 202 collections and 21,432 provider-indexed printings, including promotional sets. Digital-only Pokémon TCG Pocket sets are excluded. The six original collections retain their save identifiers. Every entry has a scan address; one Japanese-exclusive original (Lt. Yoshida) is annotated rather than falsely represented as an English printing. Ambiguous deck variants are likewise labeled.
 
 `src/world/OfficialCards.json` contains compact provider metadata; the original `TradingCards.json` preserves legacy rarity and foil details. Refresh the snapshot by running `node scripts/ImportOfficialCards.cjs` with network access. Metadata and available card scans come from [TCGdex](https://tcgdex.dev/); Pokémon artwork belongs to its respective creators. The wrappers are original island layouts using set logos and [PokéAPI character artwork](https://github.com/PokeAPI/sprites). No catalog request is needed while opening a pack.
+
+`CardArtworkFallbacks.json` restores the 1,622 entries missing a TCGdex scan. `CardScanAlternates.json` adds compact independent scan addresses for the other entries. The sources are the archived [Pokémon TCG Data](https://github.com/PokemonTCG/pokemon-tcg-data) metadata, [TCGCSV](https://tcgcsv.com/) public product listings and the associated image hosts. `CardArtworkVerified.json` supplies checked replacements from [TCG Collector](https://www.tcgcollector.com/) and [PkmnList](https://pkmnlist.com/) for dead links. `CardArtworkOverrides.json` records individually matched special printings. To refresh automated matches, run `scripts/RestoreCardArtwork.cjs` with the public metadata ZIP and TCGCSV group JSON; `--all-primary` refreshes the alternate map. The optional `scripts/VerifyCardArtwork.cjs` checks image availability without opening packs, and `--primary-alternates` audits the secondary map. All official artwork remains the property of its respective rights holders.
+
+The November 28, 2026 audit checked all 21,432 preferred thumbnail URLs. Older nonresponding addresses were replaced with verified card scans, including the final Aquapolis Aipom and EX Hidden Legends Groudon. External providers remain independently hosted, so a future network outage can still affect delivery; the viewer retries across sources and sizes rather than relying on a single image server.
 
 Each island pack prefers four regular printings and a rare/chase slot. Possible chase families include EX, V, VMAX, VSTAR, illustration rare, special illustration rare (SIR), secret rare, and shiny printings. Availability varies by set. These are custom island odds, not retail pack probabilities. Different species are preferred; tiny promotional checklists may require repeated cards to fill a pack of five.
 
@@ -17,7 +21,7 @@ The binder counts distinct printing IDs toward completion. Duplicate quantities 
 - `CardPacks.js` composes the vending shelf, bag, reveal, and full-card presentation.
 - `LegacyCards.js` keeps earlier saves readable without mixing those old prints into the new checklist.
 
-New artwork is requested only when a card is visible or inspected. Images that fail to load show a readable name and printing description; the saved card is retained.
+New artwork is requested only when a card is visible or inspected. If a scan request fails, the viewer tries the alternate provider and resolution. If all available sources are temporarily unreachable, it shows a readable name and printing description; the saved card is retained.
 
 ## Phone and tablet layout
 

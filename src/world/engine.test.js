@@ -1009,6 +1009,39 @@ test("float collection and beach activities share the normal action path and pre
     localStorage.removeItem("world-glass-floats");
   }
 });
+test("a close glass float can be collected even when a ride is beside it", async () => {
+  const surf = rideStops.find((p) => p.id === "surfboard");
+  localStorage.setItem(
+    "world-glass-floats",
+    JSON.stringify({
+      active: true,
+      found: [],
+      positions: Array.from({ length: 20 }, (_, i) =>
+        i === 0 ? { x: surf.x, z: surf.z } : { x: -20 + i * 0.5, z: -25 },
+      ),
+    }),
+  );
+  const onEvent = jest.fn(),
+    game = createWorld(document.createElement("div"), { onEvent });
+  try {
+    await Promise.resolve();
+    frame(16);
+    mockScene.hit = () => ({ x: surf.x, z: surf.z });
+    mockScene.canvas.dispatchEvent(
+      new MouseEvent("pointerdown", { button: 0 }),
+    );
+    for (let i = 0; i < 150; i++) frame(50);
+    game.interact();
+    frame(16);
+    expect(onEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "float", count: 1 }),
+    );
+    expect(draws.at(-1).surfRide).toBeNull();
+  } finally {
+    game.dispose();
+    localStorage.removeItem("world-glass-floats");
+  }
+});
 
 test("mockingjay salutes pause held-key movement for three seconds, then resume the same key", async () => {
   mockScene.animating = () => true;
@@ -1195,7 +1228,7 @@ test("leaving a playground activity stops it immediately and restores its origin
   try {
     await Promise.resolve();
     frame(16);
-    mockScene.hit = () => ({ x: 23.1, z: 3.1 });
+    mockScene.hit = () => ({ x: 23.1, z: 2.5 });
     mockScene.canvas.dispatchEvent(
       new MouseEvent("pointerdown", { button: 0 }),
     );
@@ -1219,6 +1252,80 @@ test("leaving a playground activity stops it immediately and restores its origin
     game.dispose();
   }
 });
+
+test.each(["trampoline", "roundabout", "zipline"])(
+  "physical E leaves %s, held E does not restart a ride, and trampoline Q animates",
+  async (id) => {
+    const statuses = [],
+      game = createWorld(document.createElement("div"), {
+        onStatus: (s) => statuses.push(s),
+      });
+    try {
+      await Promise.resolve();
+      frame(16);
+      const target =
+        id === "trampoline"
+          ? { x: 13.8, z: -3.2 }
+          : id === "zipline"
+            ? { x: 16.5, z: 5.2 }
+            : { x: 23.1, z: 2.5 };
+      mockScene.hit = () => target;
+      mockScene.canvas.dispatchEvent(
+        new MouseEvent("pointerdown", { button: 0 }),
+      );
+      for (let i = 0; i < 150; i++) frame(50);
+      const before = draws.at(-1).position;
+      const e = (type, repeat = false) =>
+        window.dispatchEvent(
+          new KeyboardEvent(type, { key: "e", code: "KeyE", repeat }),
+        );
+      e("keydown");
+      e("keyup");
+      frame(16);
+      expect(draws.at(-1).playground?.id).toBe(id);
+      const poses = [];
+      if (id === "trampoline") {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "q", code: "KeyQ" }),
+        );
+        window.dispatchEvent(
+          new KeyboardEvent("keyup", { key: "q", code: "KeyQ" }),
+        );
+        for (let i = 0; i < 60; i++) {
+          frame(50);
+          poses.push(draws.at(-1).playground.player);
+        }
+      }
+      expect(id !== "trampoline" || poses.some((p) => p.trickKind)).toBe(true);
+      expect(
+        id !== "trampoline" ||
+          Math.max(...poses.map((p) => Math.abs(p.rotation))) > 5,
+      ).toBe(true);
+      expect(
+        id !== "trampoline" ||
+          new Set(poses.map((p) => p.trampolineFrame)).size > 10,
+      ).toBe(true);
+      e("keydown");
+      frame(16);
+      expect(draws.at(-1).playground).toBeNull();
+      expect(draws.at(-1).position).toEqual(before);
+      e("keydown", true);
+      frame(16);
+      expect(draws.at(-1).playground).toBeNull();
+      e("keyup");
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "d", code: "KeyD" }),
+      );
+      for (let i = 0; i < 4; i++) frame(50);
+      expect(draws.at(-1).position.x).toBeGreaterThan(before.x);
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", { key: "d", code: "KeyD" }),
+      );
+    } finally {
+      game.dispose();
+    }
+  },
+);
 
 test("stopping and restarting keeps the planted leg phase while footsteps follow actual land movement", async () => {
   const footstep = jest.fn(),

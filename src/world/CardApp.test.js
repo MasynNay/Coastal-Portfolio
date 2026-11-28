@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import CardPacks, { CardCollection } from "./CardPacks";
+import CardPacks, { CardCollection, PokemonCard } from "./CardPacks";
+import { cardsById, cardArtSources } from "./CardCatalog";
 import {
   collectPack,
   ripOwnedPack,
@@ -36,6 +37,27 @@ test("shop presents a single collection and sends collected packs to the bag", (
   expect(host.querySelector(".card-shop-details h3").textContent).toBe(
     "Evolving Skies",
   );
+});
+test("card viewer retries another provider or resolution instead of immediately showing a blank card", () => {
+  const card = cardsById["sv03.5-001"];
+  const sources = cardArtSources(card, true);
+  act(() => root.render(<PokemonCard card={card} large />));
+  expect(host.querySelector(".tcg-card-face img").src).toBe(sources[0]);
+  for (const url of sources.slice(1)) {
+    const image = host.querySelector(".tcg-card-face img");
+    act(() => image.dispatchEvent(new Event("error")));
+    expect(host.querySelector(".tcg-card-face img").src).toBe(url);
+  }
+  act(() =>
+    host.querySelector(".tcg-card-face img").dispatchEvent(new Event("error")),
+  );
+  expect(host.querySelector(".card-art-unavailable").textContent).toContain(
+    card.name,
+  );
+  act(() =>
+    root.render(<PokemonCard card={cardsById["swsh4.5sv-SV001"]} large />),
+  );
+  expect(host.querySelector(".tcg-card-face img").src).toContain("swsh45sv");
 });
 test("navigation preserves an unfinished pack and Resume continues the same saved card", () => {
   collectPack("kanto");

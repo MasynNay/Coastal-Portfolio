@@ -3,6 +3,7 @@ import { styledSpriteFrame } from "./WardrobePainter";
 // Dedicated complete-body climbing drawings: four alternating grips and two
 // front-facing summit cheers. The movement clock is tied to the actual rungs.
 export function climbingFrame(pose) {
+  if (pose.hanging) return { direction: 4, column: 1 };
   if (pose.celebrating) {
     return { direction: 0, column: (pose.celebrateTime ?? 0) < 280 ? 4 : 5 };
   }

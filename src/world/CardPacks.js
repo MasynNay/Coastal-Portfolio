@@ -1,6 +1,12 @@
 import { islandSound } from "./IslandAudio";
 import { useEffect, useState } from "react";
-import { packs, cardArt, cardsById, isChase } from "./CardCatalog";
+import {
+  packs,
+  cardArt,
+  cardArtSources,
+  cardsById,
+  isChase,
+} from "./CardCatalog";
 import {
   collectPack,
   useCardCollection,
@@ -17,15 +23,16 @@ import "./CardPacks.css";
 export { packs, openPack } from "./CardCatalog";
 
 export function PokemonCard({ card, quantity, large = false }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [card.id]);
+  const [sourceIndex, setSourceIndex] = useState(0);
+  useEffect(() => setSourceIndex(0), [card.id, large]);
+  const sources = cardArtSources(card, large);
   if (cardsById[card.id])
     return (
       <figure
         className={`tcg-card ${large ? "is-large" : ""} ${card.holo || card.variant !== "Regular" ? "is-foil" : ""} ${isChase(card) ? "is-chase" : ""} tier-${card.tier.toLowerCase().replaceAll(" ", "-")}`}
       >
         <div className="tcg-card-face">
-          {failed || !cardArt(card) ? (
+          {!sources[sourceIndex] ? (
             <div className="card-art-unavailable">
               <strong>{card.name}</strong>
               <span>
@@ -36,14 +43,10 @@ export function PokemonCard({ card, quantity, large = false }) {
           ) : (
             <img
               draggable={false}
-              src={cardArt(card, large)}
+              src={sources[sourceIndex]}
               alt={`${card.name}, ${card.rarity}, ${card.pack} #${card.number}`}
               loading={large ? "eager" : "lazy"}
-              onError={(e) => {
-                if (cardArt(card) && e.currentTarget.src !== cardArt(card))
-                  e.currentTarget.src = cardArt(card);
-                else setFailed(true);
-              }}
+              onError={() => setSourceIndex((i) => i + 1)}
             />
           )}
           <span className="card-foil" aria-hidden="true" />
@@ -61,6 +64,7 @@ export function PokemonCard({ card, quantity, large = false }) {
             #{card.number} · {card.pack}
             {quantity ? ` · ×${quantity}` : ""}
           </small>
+          {card.artworkNote && <small>{card.artworkNote}</small>}
         </figcaption>
       </figure>
     );

@@ -1,5 +1,9 @@
 import { drawNoFace } from "./NoFace";
-import { drawRoundabout } from "./Playground";
+import {
+  drawRoundabout,
+  drawPlayground,
+  drawZiplineTrolley,
+} from "./Playground";
 import { drawClimber } from "./PlaygroundPoses";
 import { customLookForAsset } from "./CustomWardrobe";
 import { ropeGrip } from "./RopeAnchors";
@@ -9,7 +13,6 @@ import {
   groveSpirits,
   groveTree,
 } from "./ForestGrove";
-import { drawPlayground } from "./Playground";
 import { drawWindSong } from "./WindStatue";
 import { surfboard, drawSurfWave } from "./SurfRide";
 import { skyBirds } from "./Sky";
@@ -39,6 +42,7 @@ import { createFootfalls, gaitTimeForSheet } from "./Gait";
 import { playerPose } from "./PlayerPose";
 import { activityAsset, characterAsset } from "./Wardrobe";
 import { authoredFrameTime, spriteFrame, runningLift } from "./animation";
+import { trampolineFrameTime } from "./TrampolineMotion";
 import {
   drawWildlifeContact,
   idleBodyMotion,
@@ -1070,7 +1074,10 @@ export function createCanvasScene(host, invalidate = () => {}) {
           );
         else if (a.art === "town-roundabout" && !playgroundByArt.has(a.art))
           drawRoundabout(ctx, at, unit, a, 0);
-        else if (playgroundByArt.has(a.art))
+        else if (a.art === "town-zipline" && !playgroundByArt.has(a.art)) {
+          sprite(a.art, a.x, a.z, a.h);
+          drawZiplineTrolley(ctx, at, unit, { ...a, id: "zipline" });
+        } else if (playgroundByArt.has(a.art))
           drawPlayground(
             ctx,
             at,
@@ -1086,7 +1093,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
               const { id, outfit } = actor;
               const climbingAsset = activityAsset(id, outfit, "climb", artwork);
               const climbingImage = image(climbingAsset);
-              if (pose.climbing || pose.celebrating) {
+              if (pose.climbing || pose.celebrating || pose.hanging) {
                 if (
                   drawClimber(
                     ctx,
@@ -1103,7 +1110,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
               const asset = activityAsset(
                 id,
                 outfit,
-                ["shooting-hoops", "bouncing"].includes(pose.stage)
+                pose.trampolineFrame != null
                   ? "board-trick"
                   : pose.crouch
                     ? "board-trick"
@@ -1129,22 +1136,12 @@ export function createCanvasScene(host, invalidate = () => {}) {
                     0.29,
                 personHeight(id),
                 pose.direction,
-                ["shooting-hoops", "bouncing"].includes(pose.stage) ||
-                  pose.crouch ||
-                  !!pose.moving,
-                pose.stage === "shooting-hoops"
-                  ? authoredFrameTime(
-                      artwork[asset],
-                      [3, 4, 5, 4][Math.floor(state.worldTime / 140) % 4],
-                    )
-                  : pose.stage === "bouncing"
-                    ? authoredFrameTime(
-                        artwork[asset],
-                        Math.round(3 + Math.min(1, pose.lift / 0.8) * 3),
-                      )
-                    : pose.crouch
-                      ? authoredFrameTime(artwork[asset], 1)
-                      : state.worldTime,
+                pose.trampolineFrame != null || pose.crouch || !!pose.moving,
+                pose.trampolineFrame != null
+                  ? trampolineFrameTime(artwork[asset], pose.trampolineFrame)
+                  : pose.crouch
+                    ? authoredFrameTime(artwork[asset], 1)
+                    : state.worldTime,
                 pose.lift,
                 true,
               );
