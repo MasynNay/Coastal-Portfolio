@@ -114,6 +114,22 @@ export default function CardPacks({ onInventory, onBack }) {
   const pack = packs[index];
   const ownedPacks = state.packs[pack.id] || 0;
   const canCollectTen = ownedPacks + 10 <= PACK_LIMIT;
+  const collectOne = () => {
+    const collected = collectPack(pack.id);
+    setNotice(
+      collected
+        ? `${pack.name} added to your pack bag.`
+        : `Could not collect ${pack.name}. Check your pack bag capacity and try again.`,
+    );
+  };
+  const collectTen = () => {
+    const collected = collectPack(pack.id, 10);
+    setNotice(
+      collected
+        ? `10 ${pack.name} packs added to your bag.`
+        : "Ten packs could not be added. Make sure you have ten free pack slots.",
+    );
+  };
   function changePack(step) {
     setIndex((n) => (n + step + packs.length) % packs.length);
     setNotice("");
@@ -175,23 +191,13 @@ export default function CardPacks({ onInventory, onBack }) {
           <button
             className="world-primary"
             disabled={ownedPacks >= PACK_LIMIT}
-            onClick={() => {
-              if (collectPack(pack.id))
-                setNotice(`${pack.name} added to your pack bag.`);
-              else
-                setNotice(`Could not collect ${pack.name}. Your pack bag may be full; try again after checking your inventory.`);
-            }}
+            onClick={collectOne}
           >
             Collect Pack
           </button>
           <button
             disabled={!canCollectTen}
-            onClick={() => {
-              if (collectPack(pack.id, 10))
-                setNotice(`10 ${pack.name} packs added to your bag.`);
-              else
-                setNotice(`Ten packs could not be added. Make sure you have ten free pack slots.`);
-            }}
+            onClick={collectTen}
           >
             Collect 10 Packs
           </button>
@@ -209,11 +215,12 @@ export default function CardPacks({ onInventory, onBack }) {
         </button>
       </div>
       <p role="status" className="card-shop-notice">
-        {notice || (ownedPacks >= PACK_LIMIT
-          ? "Your pack bag has reached its 9,999-pack limit for this collection."
-          : !canCollectTen
-            ? `You have ${ownedPacks} packs. There is room for a single pack, but not ten.`
-            : "Swipe to browse · Open your packs in the Packs tab")}
+        {notice ||
+          (ownedPacks >= PACK_LIMIT
+            ? "Your pack bag has reached its 9,999-pack limit for this collection."
+            : !canCollectTen
+              ? `You have ${ownedPacks} packs. There is room for a single pack, but not ten.`
+              : "Swipe to browse · Open your packs in the Packs tab")}
       </p>
     </CardApp>
   );
