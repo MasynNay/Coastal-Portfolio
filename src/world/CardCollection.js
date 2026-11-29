@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { packs, pokemonNames, openPack, cardsById } from "./CardCatalog";
+export const PACK_LIMIT = 9999;
 const key = "island-card-collection-v2",
   event = "island-cards-changed";
 export const cardKey = (c) =>
@@ -78,7 +79,7 @@ export function normalizeCardCollection(saved) {
       packs.map((pack) => [
         pack.id,
         Math.min(
-          99,
+          PACK_LIMIT,
           Math.max(0, Math.floor(Number(saved.packs?.[pack.id]) || 0)),
         ),
       ]),
@@ -147,12 +148,13 @@ export function collectPack(id, quantity = 1) {
   if (!packs.some((p) => p.id === id)) return false;
   const state = read(),
     count = state.packs[id] || 0;
-  if (count >= 99) return false;
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)
     return false;
+  // Do not silently turn a ten-pack request into a smaller delivery.
+  if (count + quantity > PACK_LIMIT) return false;
   save({
     ...state,
-    packs: { ...state.packs, [id]: Math.min(99, count + quantity) },
+    packs: { ...state.packs, [id]: count + quantity },
   });
   return true;
 }

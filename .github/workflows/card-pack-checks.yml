@@ -1,0 +1,52 @@
+name: Card pack collection checks
+
+on:
+  pull_request:
+    paths:
+      - "src/world/CardCollection.js"
+      - "src/world/CardPacks.js"
+      - "src/world/CardCatalog.js"
+      - "src/world/PackExperience.test.js"
+      - ".github/workflows/card-pack-checks.yml"
+      - "package.json"
+      - "package-lock.json"
+  push:
+    branches: [main]
+    paths:
+      - "src/world/CardCollection.js"
+      - "src/world/CardPacks.js"
+      - "src/world/CardCatalog.js"
+      - "src/world/PackExperience.test.js"
+      - ".github/workflows/card-pack-checks.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-packs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check formatting
+        run: npm run format:check
+      - name: Lint React source
+        run: npm run lint
+      - name: Run card pack regression tests
+        run: npm test -- --watchAll=false --runInBand src/world/PackExperience.test.js
+      - name: Build production portfolio
+        run: npm run build
