@@ -9,6 +9,7 @@ import {
 } from "./CardCatalog";
 import {
   collectPack,
+  PACK_LIMIT,
   readCardCollection,
   ripOwnedPack,
   ripOwnedPacks,
@@ -111,6 +112,35 @@ test("ten-pack reveal is a single durable transaction", () => {
   finishPack();
   expect(readCardCollection().pending).toBeNull();
 });
+test("pack collection can exceed the old 99-pack ceiling and ten-pack grants never partially apply", () => {
+  localStorage.setItem(
+    "island-card-collection-v2",
+    JSON.stringify({
+      version: 2,
+      packs: { kanto: 99 },
+      cards: {},
+      pending: null,
+    }),
+  );
+  expect(collectPack("kanto", 10)).toBe(true);
+  expect(readCardCollection().packs.kanto).toBe(109);
+
+  localStorage.setItem(
+    "island-card-collection-v2",
+    JSON.stringify({
+      version: 2,
+      packs: { kanto: PACK_LIMIT - 5 },
+      cards: {},
+      pending: null,
+    }),
+  );
+  expect(collectPack("kanto", 10)).toBe(false);
+  expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT - 5);
+  expect(collectPack("kanto", 5)).toBe(true);
+  expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
+  expect(collectPack("kanto")).toBe(false);
+});
+
 test("dispensed packs persist unopened; one tear consumes one pack and awards exactly five cards", () => {
   expect(ripOwnedPack("kanto")).toBeNull();
   expect(collectPack("kanto")).toBe(true);
