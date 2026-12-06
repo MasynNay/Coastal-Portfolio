@@ -112,7 +112,9 @@ test("ten-pack reveal is a single durable transaction", () => {
   finishPack();
   expect(readCardCollection().pending).toBeNull();
 });
-test("pack collection can exceed the old 99-pack ceiling and ten-pack grants never partially apply", () => {
+test(
+  "pack collection can exceed the old 99-pack ceiling and ten-pack grants never partially apply",
+  () => {
   localStorage.setItem(
     "island-card-collection-v2",
     JSON.stringify({
@@ -138,8 +140,9 @@ test("pack collection can exceed the old 99-pack ceiling and ten-pack grants nev
   expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT - 5);
   expect(collectPack("kanto", 5)).toBe(true);
   expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
-  expect(collectPack("kanto")).toBe(false);
-});
+    expect(collectPack("kanto")).toBe(false);
+  },
+);
 
 test("dispensed packs persist unopened; one tear consumes one pack and awards exactly five cards", () => {
   expect(ripOwnedPack("kanto")).toBeNull();
