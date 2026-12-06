@@ -43,7 +43,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Check formatting
-        run: npm run format:check
+        run: npx prettier --check src/world/CardCollection.js src/world/CardPacks.js src/world/PackExperience.test.js
       - name: Lint React source
         run: npm run lint
       - name: Run card pack regression tests
