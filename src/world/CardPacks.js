@@ -195,10 +195,7 @@ export default function CardPacks({ onInventory, onBack }) {
           >
             Collect Pack
           </button>
-          <button
-            disabled={!canCollectTen}
-            onClick={collectTen}
-          >
+          <button disabled={!canCollectTen} onClick={collectTen}>
             Collect 10 Packs
           </button>
         </div>
