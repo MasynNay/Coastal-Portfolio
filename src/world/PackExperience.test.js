@@ -126,7 +126,7 @@ test(
     );
     expect(collectPack("kanto", 10)).toBe(true);
     expect(readCardCollection().packs.kanto).toBe(109);
-  
+
     localStorage.setItem(
       "island-card-collection-v2",
       JSON.stringify({
@@ -140,7 +140,7 @@ test(
     expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT - 5);
     expect(collectPack("kanto", 5)).toBe(true);
     expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
-      expect(collectPack("kanto")).toBe(false);
+    expect(collectPack("kanto")).toBe(false);
   },
 );
 
