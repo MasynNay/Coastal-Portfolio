@@ -175,8 +175,8 @@ export default function CardPacks({ onInventory, onBack }) {
             ))}
         </select>
       </div>
-      <div className="card-shop-feature" {...swipe}>
-        <div className="card-shop-art">
+      <div className="card-shop-feature">
+        <div className="card-shop-art" {...swipe}>
           <PackArtwork key={pack.id} pack={pack} />
         </div>
         <div className="card-shop-details">
