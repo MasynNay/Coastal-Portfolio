@@ -141,7 +141,7 @@ test(
     expect(collectPack("kanto", 5)).toBe(true);
     expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
     expect(collectPack("kanto")).toBe(false);
-  },
+  }
 );
 
 test("dispensed packs persist unopened; one tear consumes one pack and awards exactly five cards", () => {
