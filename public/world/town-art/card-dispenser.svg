@@ -1,1 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320"><defs><linearGradient id="body" x2="1" y2="1"><stop stop-color="#f5ca70"/><stop offset=".45" stop-color="#b37635"/><stop offset="1" stop-color="#6d472f"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#8ce9ec"/><stop offset="1" stop-color="#226979"/></linearGradient></defs><ellipse cx="120" cy="305" rx="89" ry="12" fill="#28473c" opacity=".28"/><g stroke="#49392e" stroke-width="4" stroke-linejoin="round"><path d="M31 52 48 36h147l17 17v241H31Z" fill="url(#body)"/><rect x="23" y="18" width="196" height="49" rx="10" fill="#c34237"/><path d="M36 23h169" stroke="#eea16a"/><rect x="46" y="80" width="151" height="142" rx="8" fill="url(#glass)"/><g stroke-width="2"><g fill="#da704a"><path d="M58 98h34v45H58Z"/><path d="M58 157h34v45H58Z"/></g><g fill="#679ac5"><path d="M104 98h34v45h-34Z"/><path d="M104 157h34v45h-34Z"/></g><g fill="#8a70b2"><path d="M150 98h34v45h-34Z"/><path d="M150 157h34v45h-34Z"/></g><g fill="#f4da83"><circle cx="75" cy="120" r="9"/><circle cx="121" cy="120" r="9"/><circle cx="167" cy="120" r="9"/><circle cx="75" cy="180" r="9"/><circle cx="121" cy="180" r="9"/><circle cx="167" cy="180" r="9"/></g></g><path d="m51 85 30-1 110 114-2 15Z" fill="#e6fcff" opacity=".16" stroke="none"/><rect x="60" y="243" width="124" height="39" rx="6" fill="#3a5356"/><path d="M72 251h100v10H72Z" fill="#142e34"/><path d="M42 292v14h28v-14m105 0v14h27v-14" fill="#534439"/></g><text x="121" y="50" font-family="sans-serif" font-size="23" text-anchor="middle" font-weight="bold" fill="#fff1b8">CARD PACKS</text><circle cx="205" cy="249" r="7" fill="#82d8c2" stroke="#315e57" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320">
+  <defs>
+    <linearGradient id="enamel" x2=".25" y2="1">
+      <stop stop-color="#b56549"/>
+      <stop offset=".45" stop-color="#9c4b38"/>
+      <stop offset="1" stop-color="#653c37"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".65" y2="1">
+      <stop stop-color="#537986"/>
+      <stop offset="1" stop-color="#253b45"/>
+    </linearGradient>
+    <g id="pack">
+      <path d="M0 0h26v38H0z" stroke="#493a32" stroke-width="2"/>
+      <path d="M2 3h22M2 35h22" stroke="#e0ba84" stroke-width="2"/>
+      <path d="m13 10 8 9-8 9-8-9z" fill="#ece0aa"/>
+    </g>
+  </defs>
+  <g stroke="#3d3430" stroke-width="4" stroke-linejoin="round">
+    <path d="m38 284 5 16h140l-1-16m19-6 20-12v15l-20 15z" fill="#47473d"/>
+    <path d="M29 57 61 35h143l17 16v226l-32 18H29Z" fill="#68483f"/>
+    <path d="m29 57 32-22h143l17 16-32 19z" fill="#cf8762"/>
+    <path d="m189 70 32-19v226l-32 18z" fill="#67433c"/>
+    <path d="M29 57h147l13 13v225H29Z" fill="url(#enamel)"/>
+    <rect x="41" y="77" width="136" height="37" rx="5" fill="#d1b583"/>
+    <rect x="44" y="125" width="130" height="114" rx="6" fill="url(#glass)"/>
+    <path d="M46 177h126M46 224h126" stroke="#ac9672" stroke-width="4"/>
+    <path d="M55 249h106l4 29H50Z" fill="#403a34"/>
+    <path d="M59 254h98l1 9H58Z" fill="#232d2d" stroke-width="2"/>
+    <path d="m194 102 20-13v123l-20 12z" fill="#825347" stroke-width="2"/>
+    <path d="m197 189 14-8m-14 15 14-8m-14 15 14-8" fill="none" stroke="#543d37" stroke-width="2"/>
+  </g>
+  <text x="109" y="101" fill="#473b32" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">CARD PACKS</text>
+  <g>
+    <use href="#pack" x="57" y="136" fill="#af6750"/>
+    <use href="#pack" x="96" y="136" fill="#849e8e"/>
+    <use href="#pack" x="135" y="136" fill="#8b7b9e"/>
+    <use href="#pack" x="57" y="183" fill="#7899ab"/>
+    <use href="#pack" x="96" y="183" fill="#bd8d5f"/>
+    <use href="#pack" x="135" y="183" fill="#a7767b"/>
+  </g>
+  <path d="M47 129h14l89 106h-12z" fill="#d8ece2" opacity=".17"/>
+  <path d="M35 65v211m3 8h141M63 41h138" fill="none" stroke="#e4ac7c" stroke-width="2" opacity=".68"/>
+  <path d="M36 168v13m0 45v19m128 40h9" stroke="#f0bd82" stroke-width="2" opacity=".68"/>
+  <circle cx="173" cy="257" r="5" fill="#afc8a1" stroke="#425848" stroke-width="2"/>
+</svg>

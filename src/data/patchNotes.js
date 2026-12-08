@@ -2,6 +2,18 @@
 // the preceding production commit, rather than fictional in-game release notes.
 const patchNotes = [
   {
+    version: "1.8.6",
+    date: "December 8, 2026",
+    previousCommit: "58abf30d482ed2e8c483cb545ccce96aa1746a0e",
+    changes: [
+      "Rebuilt Everyday Hoodie Masyn's run across all eight directions from the original full-body drawings, with ordered steps and matched foot-contact baselines.",
+      "Polished animal and bug motion on the island and in habitats. Cleaned stray fragments from eel, shark, dragonfly, butterfly and other creature artwork, and repaired two broken swallow frames.",
+      "Refitted both bikes for all 15 character looks, grounded the surfer's feet on a consistent deck, and painted foam along the actual ride path.",
+      "Aligned seated poses with the equipment and planted climbers' feet at the ropes. Added stone footings and contact shadows to fixtures by the homes and redrew the card dispenser.",
+      "The booster wrapper now tears along the drag and reveals the saved cards once the foil opens. The shop keeps its corrected pack limits and collection feedback.",
+    ],
+  },
+  {
     version: "1.8.5",
     date: "November 28, 2026",
     previousCommit: "2b4ab3ee27aec5249b8130eb22a935c922ad1050",

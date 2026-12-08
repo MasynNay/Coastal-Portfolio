@@ -303,6 +303,8 @@ export function createWorld(host, callbacks) {
             x: spot.x,
             z: spot.z,
             lift: spot.lift,
+            spawnedAt: spot.started,
+            direction: spot.direction,
           };
         }
         if (play?.id === a.id && !play.done)

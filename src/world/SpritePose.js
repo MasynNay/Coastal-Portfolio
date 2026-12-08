@@ -32,19 +32,20 @@ export default function SpritePose({
   const pose = spriteFrame(sheet, direction, playing || frame !== null, time),
     column = frame ?? pose.column;
   const previewWidth = sheet.previewWidth || sheet.cw;
+  const cell = pose.row * (sheet.columns || 4) + column;
   // Match the walking renderer's head alignment in dock/picker/workshop previews.
   // Other actions retain their full prop canvas rather than sliding a rod or mount.
   const align = ["walk", "run"].includes(sheet.action)
-    ? (sheet.cw / 2 -
-        (sheet.anchors?.[pose.row * (sheet.columns || 4) + column] ??
-          sheet.cw / 2)) *
-      scale
+    ? (sheet.cw / 2 - (sheet.anchors?.[cell] ?? sheet.cw / 2)) * scale
+    : 0;
+  const baselineShift = sheet.footfallProfile
+    ? (sheet.footY - (sheet.baselines?.[cell] ?? sheet.footY)) * scale
     : 0;
   const background = {
     backgroundImage: `url(${imageSource(sheet)})`,
     backgroundRepeat: "no-repeat",
     backgroundSize: `${sheet.cw * (sheet.columns || 4) * scale}px ${sheet.ch * (sheet.rows || 8) * scale}px`,
-    backgroundPosition: `${-column * sheet.cw * scale + align + ((previewWidth - sheet.cw) * scale) / 2}px ${-pose.row * sheet.ch * scale}px`,
+    backgroundPosition: `${-column * sheet.cw * scale + align + ((previewWidth - sheet.cw) * scale) / 2}px ${-pose.row * sheet.ch * scale + baselineShift}px`,
   };
   // Pixel-art previews use the same crisp policy as the walking renderer.
   // Only illustrated, non-pixel art needs the legacy edge-coverage layers.

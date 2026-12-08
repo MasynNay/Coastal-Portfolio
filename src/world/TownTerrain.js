@@ -1,7 +1,7 @@
 import { beach, beachOutline, pierDeck } from "./Coast";
 import { drawShore } from "./BeachScene";
 import { drawFence } from "./Fence";
-import { streets, privateStreet, pond, isOcean } from "./TownLayout";
+import { streets, privateStreet, pond, isOcean, townProps } from "./TownLayout";
 import { buildings } from "./config";
 import terrain from "./TerrainArt.json";
 // The static town is painted once into a small cached map. Walking only composites
@@ -111,6 +111,21 @@ export function createTownTerrain(imageFor) {
       fill(b.x - 5, front - 0.2, 2.3, 0.7, 14, "#ab8061");
       fill(b.x + 2.7, front - 0.2, 2.3, 0.7, 14, "#ab8061");
     }
+    // Heavy outdoor fixtures sit on the same stone used for the paths.
+    for (const prop of townProps) {
+      if (!prop.footing) continue;
+      const [w, d] = prop.footing;
+      const x = prop.x - w / 2,
+        z = prop.z - d * 0.68;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect((x + ORIGIN) * S, (z + ORIGIN) * S, w * S, d * S, S * 0.18);
+      ctx.clip();
+      fill(x, z, w, d, 3, "#84867b");
+      ctx.fillStyle = "#bec3a333";
+      ctx.fillRect((x + ORIGIN) * S, (z + ORIGIN) * S, w * S, d * S);
+      ctx.restore();
+    }
     // A sandy play garden fits inside the open eastern courtyard. Rounded edges
     // keep it a landscaped place rather than another block pasted on the floor.
     ctx.save();
@@ -167,6 +182,21 @@ export function createTownTerrain(imageFor) {
       "#6eb6bd",
     );
     ctx.restore();
+    // Bake contact shadows into the static ground so they don't tint people
+    // walking through the foreground.
+    for (const prop of townProps) {
+      const art = terrain.props["town-" + prop.id];
+      const width = prop.h * ((art?.width || 200) / (art?.height || 250));
+      ctx.save();
+      ctx.translate((prop.x + ORIGIN) * S, (prop.z + ORIGIN - 0.14) * S);
+      ctx.scale(width * S * 0.48, S * 0.35);
+      const shade = ctx.createRadialGradient(0, 0, 0.22, 0, 0, 1);
+      shade.addColorStop(0, "rgba(21, 37, 33, 0.39)");
+      shade.addColorStop(1, "rgba(21, 37, 33, 0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
     drawFence(
       ctx,
       (x, z) => ({

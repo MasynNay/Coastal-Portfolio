@@ -129,6 +129,7 @@ export function createNpcRides() {
         moving: pose.moving,
         time: pose.time,
         bike: pose.phase === "riding" ? pose.id : null,
+        bikeBank: pose.bank,
         activity: "cycling",
         surfing: false,
         action: null,

@@ -215,7 +215,8 @@
     "town-card-dispenser": {
       "src": "/world/town-art/card-dispenser.svg",
       "width": 240,
-      "height": 320
+      "height": 320,
+      "revision": "coastal-enamel-1"
     },
     "town-roundabout": {
       "src": "/world/town-art/roundabout.svg",

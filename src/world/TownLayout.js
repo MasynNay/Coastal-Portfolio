@@ -168,7 +168,7 @@ export const townDecor = [
 // Themed objects sit beside each home. These coordinates also provide E prompts
 // and small collision footprints, so the artwork cannot drift away from its use.
 export const townProps = [
-  { id: "card-dispenser", x: 10.9, z: -14.7, h: 2.3 },
+  { id: "card-dispenser", x: 10.9, z: -14.7, h: 2.05, footing: [1.6, 0.95] },
   {
     id: "bonsai",
     x: -23,
@@ -192,24 +192,28 @@ export const townProps = [
     x: 5.3,
     z: -17,
     h: 1.9,
+    footing: [2.45, 1.35],
   },
   {
     id: "workstation",
     x: 23,
     z: -14.9,
-    h: 2.5,
+    h: 2.25,
+    footing: [2.3, 1.2],
   },
   {
     id: "telescope",
     x: -25,
     z: 2,
     h: 2.6,
+    footing: [1.55, 1.1],
   },
   {
     id: "orrery",
     x: -13,
     z: 2,
     h: 2.2,
+    footing: [1.55, 1.1],
   },
   {
     id: "shell-fountain",
@@ -218,6 +222,7 @@ export const townProps = [
     x: -12.05,
     z: 15.2,
     h: 2.5,
+    footing: [2.85, 1.55],
   },
   {
     id: "wind-statue",
@@ -259,7 +264,7 @@ export const townProps = [
     d: 0.9,
   },
   { id: "trampoline", x: 13.8, z: -4.7, h: 1.65, w: 2.6, d: 1.4 },
-  { id: "climbing-dome", x: 22.7, z: -4.8, h: 2.4, w: 2.6, d: 0.85 },
+  { id: "climbing-dome", x: 22.7, z: -4.8, h: 2.85, w: 2.8, d: 0.85 },
   { id: "zipline", x: 16.5, z: 3.95, h: 3.3, w: 5.7, d: 0.85 },
   { id: "picnic-table", x: 21, z: -0.3, h: 2.2, w: 2.2, d: 1 },
 ];

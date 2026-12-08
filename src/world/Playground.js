@@ -419,13 +419,14 @@ export function createPlayground() {
         returnPath = [landing, { x: landing.x, z: front.z }, front, origin];
         returnDuration = 1300;
       } else if (prop.id === "climbing-dome") {
+        // Rope junctions measured from the front of the equipment drawing.
         const rungs = [
           [0.48, 0.96],
-          [0.46, 0.79],
-          [0.53, 0.64],
-          [0.47, 0.48],
-          [0.52, 0.31],
-          [0.5, 0.12],
+          [0.46, 0.8],
+          [0.51, 0.64],
+          [0.5, 0.52],
+          [0.59, 0.34],
+          [0.51, 0.1],
         ].map(([u, v]) => equipmentPoint(prop, u, v));
         const foot = rungs[0],
           summit = rungs.at(-1);

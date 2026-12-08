@@ -18,8 +18,11 @@ test("surfboard steers continuously, stops on release, and steps ashore where it
     expect(craftWater(p.x, p.z, "surfboard")).toBe(true);
     expect(p.direction).toBe(2);
     expect(p.wave).toBeGreaterThan(0);
+    expect(p.trail.every((point) => p.time - point.time < 760)).toBe(true);
   }
   const moving = surf.snapshot();
+  expect(moving.trail.length).toBeGreaterThan(2);
+  expect(moving.trail[0].x).toBeLessThan(moving.trail.at(-1).x);
   expect(surf.update(0.016, 2216)).toMatchObject({
     x: moving.x,
     z: moving.z,

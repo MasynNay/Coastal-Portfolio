@@ -7,6 +7,7 @@ import {
 } from "./CollectionCounts";
 import catalog from "./Collectibles.json";
 import { townDecor } from "./TownLayout";
+import { movementDirection } from "./animation";
 
 // Every group has the same roster size and rarity profile. Old saved IDs remain valid.
 export const terrariumSpecies = catalog.spiders.map((s) => ({
@@ -123,7 +124,13 @@ export function createBugSpawns(
       spots.forEach((p) => {
         const species = chooseBug(random, excluded);
         excluded.add(species.id);
-        loose.set(species.id, { ...p, tree: tree.id, started: time });
+        loose.set(species.id, {
+          ...p,
+          tree: tree.id,
+          started: time,
+          direction: movementDirection(p.x - tree.x, p.z - tree.z),
+          dropHeight: Math.min(2.8, (tree.h || 3.6) * 0.72),
+        });
       });
       cooldowns.set(tree.id, time);
       shake = { ...tree, started: time };
@@ -140,10 +147,13 @@ export function createBugSpawns(
     position(id, time) {
       expire(time);
       const b = loose.get(id);
+      const progress = b
+        ? Math.max(0, Math.min(1, (time - b.started) / 650))
+        : 0;
       return b
         ? {
             ...b,
-            lift: 3 * Math.pow(Math.max(0, 1 - (time - b.started) / 650), 2),
+            lift: b.dropHeight * (1 - progress * progress),
           }
         : null;
     },

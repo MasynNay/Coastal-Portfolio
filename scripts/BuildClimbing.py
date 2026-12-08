@@ -44,6 +44,7 @@ def pack(cells, target_height):
     # and preserve that one scale for every bent knee and raised hand.
     scale = target_height / median(cell.height for cell in cells[4:])
     atlas = Image.new("RGBA", (WIDTH * len(cells), HEIGHT))
+    foot_anchors = []
     for column, cell in enumerate(cells):
         center = torso_center(cell)
         prepared = cell.resize(
@@ -59,8 +60,14 @@ def pack(cells, target_height):
         frame.alpha_composite(prepared, (left, top))
         frame.putalpha(frame.getchannel("A").point(lambda a: 255 if a >= 160 else 0))
         assert frame.getbbox(), ("empty climbing frame", column)
+        # The lower sole is planted on a rung while the other leg is raised.
+        # The summit poses use both feet, so the same band centers the stance.
+        left, _, right, _ = frame.getchannel("A").crop(
+            (0, BASELINE - 5, WIDTH, BASELINE)
+        ).getbbox()
+        foot_anchors.append((left + right) / 2)
         atlas.alpha_composite(frame, (column * WIDTH, 0))
-    return atlas
+    return atlas, foot_anchors
 
 
 def main():
@@ -72,7 +79,7 @@ def main():
         cells, _ = extract_figures(image, len(names), 6)
         for row, name in enumerate(names):
             asset = name + "-climb"
-            atlas = pack(cells[row * 6:row * 6 + 6], heights[name])
+            atlas, foot_anchors = pack(cells[row * 6:row * 6 + 6], heights[name])
             path = OUTPUT / f"{asset}.png"
             atlas.save(path, optimize=True)
             revision = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
@@ -84,6 +91,7 @@ def main():
                 "bodyHeight": 96, "footY": BASELINE, "drawn": True,
                 "action": "climb", "native": True, "pixelArt": True,
                 "detailVersion": 1, "detailScale": 1,
+                "footAnchors": foot_anchors,
                 "celebrationFrames": [4, 5], "revision": revision,
             }
     assert set(manifest) == {name + "-climb" for name in heights}

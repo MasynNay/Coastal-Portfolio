@@ -51,7 +51,21 @@ for look in looks:
     offsets[key] = []
     for row in range(8):
         candidate = signatures(sheet, image, row)
-        scores = [sum(a*b for i, frame in enumerate(base[row]) for a,b in zip(frame,candidate[(i+shift)%stride])) for shift in range(stride)]
+        reference_stride = len(base[row])
+        # Sample the candidate at the reference's stride fractions. The hoodie
+        # uses a finer timing grid than some of its costumes.
+        scores = [
+            math.sqrt(stride / reference_stride)
+            * sum(
+                a * b
+                for i, frame in enumerate(base[row])
+                for a, b in zip(
+                    frame,
+                    candidate[(round(i * stride / reference_stride) + shift) % stride],
+                )
+            )
+            for shift in range(stride)
+        ]
         best = max(range(stride), key=scores.__getitem__)
         offsets[key].append(best if scores[best] > 0.18 and scores[best]-scores[0] > 0.10 else 0)
     print(key, offsets[key])

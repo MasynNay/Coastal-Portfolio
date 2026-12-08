@@ -83,7 +83,28 @@ def bicycle(manifest, action, view, frame):
     column = frame % sheet["columns"]
     cw, ch = sheet["cw"], sheet["ch"]
     cell = source.crop((column * cw, row * ch, (column + 1) * cw, (row + 1) * ch))
-    return cell.crop(cell.getbbox())
+    cell = cell.crop(cell.getbbox())
+    if view == 1 or view == 3:
+        # Use the side drawing's real wheelbase for both three-quarter views.
+        # Foreshorten it and offset the tires in depth. The former rear
+        # diagonal used the straight rear drawing, with overlapping wheels.
+        if view == 3:
+            cell = source.crop((
+                column * cw, 2 * ch, (column + 1) * cw, 3 * ch
+            ))
+            cell = cell.crop(cell.getbbox())
+        width = round(cell.width * 0.76)
+        cell = cell.resize((width, cell.height), Image.Resampling.LANCZOS)
+        fall = round(cell.height * 0.20) * (1 if view == 3 else -1)
+        # Affine transform maps output pixels back to the original texture.
+        cell = cell.transform(
+            (width, cell.height + abs(fall)),
+            Image.Transform.AFFINE,
+            (1, 0, 0, -fall / width, 1, -max(0, -fall)),
+            Image.Resampling.BICUBIC,
+        )
+        cell = cell.crop(cell.getbbox())
+    return cell
 
 
 def build(names, available=False, only=None):

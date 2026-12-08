@@ -115,18 +115,5 @@ export function authoredFrameTime(sheet, frame) {
 }
 
 export function authoredFrameIndex(sheet, frame) {
-  return frame * (sheet?.inbetweenVersion ? 2 : 1);
-}
-
-// A run has two airborne phases per stride. This small continuous lift preserves
-// stable sprite anchors while giving the knees/arms an actual running bounce.
-export function runningLift(sheet, moving, time) {
-  if (!moving || sheet?.action !== "run" || sheet.rootAligned) return 0;
-  return (
-    0.1 *
-    Math.sin(
-      (time / ((sheet.frameMs || 120) * (sheet.columns || 4))) * Math.PI * 2,
-    ) **
-      2
-  );
+  return frame * (sheet?.keyFrameStep || (sheet?.inbetweenVersion ? 2 : 1));
 }

@@ -1,6 +1,7 @@
 import {
   advanceGait,
   createFootfalls,
+  runningContactLift,
   gaitTimeForSheet,
   walkCycleMs,
   runCycleMs,
@@ -12,6 +13,41 @@ import sheets from "./SpriteSheets.json";
 import { spriteFrame } from "./animation";
 import { artwork } from "./art";
 import runPhases from "./RunPhases.json";
+
+test("the hoodie sprite has two short aerial arcs registered to its own contact baseline", () => {
+  const run = sheets["masyn-run"];
+  const offsets = run.baselines.slice(0, run.cycleFrames);
+  const perDrawing = run.keyFrameStep;
+  expect(run.footfallProfile).toBe(true);
+  expect(run.baselines).toHaveLength(run.rows * run.columns);
+  for (const firstAirborneSample of [20, 44]) {
+    expect(offsets[firstAirborneSample + 1]).toBeGreaterThan(
+      offsets[firstAirborneSample],
+    );
+    const samples = offsets.slice(
+      firstAirborneSample,
+      firstAirborneSample + perDrawing,
+    );
+    expect(Math.max(...samples) - Math.min(...samples)).toBeLessThanOrEqual(5);
+  }
+  expect(runningContactLift(run, true, 376, 2.25)).toBe(0);
+});
+
+test("Masyn costume run cycles preserve all drawn poses while aligning footfall phase", () => {
+  for (const [asset, offsets] of Object.entries(runPhases)) {
+    const sheet = artwork[asset];
+    for (let direction = 0; direction < 8; direction++) {
+      const frames = Array.from({ length: sheet.cycleFrames }, (_, i) =>
+        spriteFrame(sheet, direction, true, (i + 0.1) * sheet.frameMs),
+      );
+      expect(new Set(frames.map((f) => f.column)).size).toBe(sheet.cycleFrames);
+      expect(frames[0].column).toBe(offsets[frames[0].row]);
+      expect(spriteFrame(sheet, direction, false, 0).column).toBe(
+        sheet.idleFrame,
+      );
+    }
+  }
+});
 
 test("each outfit lands its own last step without moving the player or holding an action", () => {
   const sample = createFootfalls();
@@ -53,22 +89,6 @@ test("a running stride takes its intended real time instead of being accelerated
   expect(advanceGait(0, true)).toBe(0);
 });
 
-test("Masyn costume run cycles preserve all drawn poses while aligning footfall phase", () => {
-  for (const [asset, offsets] of Object.entries(runPhases)) {
-    const sheet = artwork[asset];
-    for (let direction = 0; direction < 8; direction++) {
-      const frames = Array.from({ length: sheet.cycleFrames }, (_, i) =>
-        spriteFrame(sheet, direction, true, (i + 0.1) * sheet.frameMs),
-      );
-      expect(new Set(frames.map((f) => f.column)).size).toBe(sheet.cycleFrames);
-      expect(frames[0].column).toBe(offsets[frames[0].row]);
-      expect(spriteFrame(sheet, direction, false, 0).column).toBe(
-        sheet.idleFrame,
-      );
-    }
-  }
-});
-
 test("every outfit keeps the same leading foot when switching between walk/run or a loading fallback", () => {
   for (const { asset } of appearances) {
     const walk = sheets[asset],
@@ -76,7 +96,7 @@ test("every outfit keeps the same leading foot when switching between walk/run o
     expect(walk.frameMs * walk.cycleFrames).toBe(timing.walkCycleMs);
     expect(run.frameMs * run.cycleFrames).toBe(timing.runCycleMs);
     expect(walk.cycleFrames).toBe(32);
-    expect(run.cycleFrames).toBe(walk.cycleFrames);
+    expect(run.cycleFrames).toBe(run.footfallProfile ? 48 : 32);
     for (let phase = 0; phase < walk.cycleFrames; phase++) {
       const clock = ((phase + 0.25) / walk.cycleFrames) * walkCycleMs;
       for (let direction = 0; direction < 8; direction++) {
@@ -92,7 +112,11 @@ test("every outfit keeps the same leading foot when switching between walk/run o
           true,
           gaitTimeForSheet(run, clock),
         );
-        expect(a).toEqual(b);
+        expect(b.row).toBe(a.row);
+        expect(b.flip).toBe(a.flip);
+        expect(b.column).toBe(
+          Math.floor(((phase + 0.25) / walk.cycleFrames) * run.cycleFrames),
+        );
         expect(a.column).toBe(phase);
       }
     }

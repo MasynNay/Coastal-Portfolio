@@ -21,6 +21,15 @@ export function gaitTimeForSheet(sheet, time) {
   return (time / walkCycleMs) * duration;
 }
 
+export function runningContactLift(sheet, moving, time, height) {
+  if (!moving || sheet?.action !== "run" || sheet.footfallProfile) return 0;
+  // There is a brief flight after each push-off. Keep most of the stride
+  // grounded and lift the whole drawing by at most a few screen pixels.
+  const halfStride = ((time * 2) / walkCycleMs) % 1;
+  const flight = Math.max(0, Math.min(1, (halfStride - 0.54) / 0.34));
+  return Math.sin(flight * Math.PI) * height * 0.045;
+}
+
 // Land the last step before switching to the drawn standing pose. This keeps
 // one actor's stride independent of the other's and never blends two bodies.
 export function createFootfalls() {

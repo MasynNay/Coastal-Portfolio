@@ -1,5 +1,16 @@
 import { styledSpriteFrame } from "./WardrobePainter";
 
+// The water-seat poses are drawn with their own bent knees. Register their
+// hips to the equipment socket, taking profile poses' rearward hips into
+// account, instead of putting the standing heel origin on the seat.
+export function seatPlacement(x, z, height, direction, weight = 1) {
+  const angle = (direction * Math.PI) / 4;
+  return {
+    x: x + Math.sin(angle) * height * 0.12 * weight,
+    z: z + (0.31 + Math.cos(angle) * 0.035) * height * weight,
+  };
+}
+
 // Dedicated complete-body climbing drawings: four alternating grips and two
 // front-facing summit cheers. The movement clock is tied to the actual rungs.
 export function climbingFrame(pose) {
@@ -34,7 +45,9 @@ export function drawClimber(
     );
   const body = sheet.bodyHeight || 96;
   const foot = sheet.baselines?.[index] ?? sheet.footY;
-  const center = sheet.anchors?.[index] ?? sheet.cw / 2;
+  const center = pose.hanging
+    ? sheet.cw / 2
+    : (sheet.footAnchors?.[index] ?? sheet.cw / 2);
   const scale = height / body;
   ctx.save();
   ctx.imageSmoothingEnabled = false;

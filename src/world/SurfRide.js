@@ -66,6 +66,8 @@ export function createSurfRide(canLand = (p) => isSand(p.x, p.z)) {
         targets: [],
         exit: null,
         trickStarted: -Infinity,
+        trail: [],
+        turn: 0,
       };
       last = { ...ride, time: 0, moving: true, wave: 0 };
       return true;
@@ -188,9 +190,20 @@ export function createSurfRide(canLand = (p) => isSand(p.x, p.z)) {
             ride.x += dx * distance;
           if (craftWater(ride.x, ride.z + dz * distance, "surfboard"))
             ride.z += dz * distance;
-          if (Math.hypot(ride.x - before.x, ride.z - before.z) > 0.001) {
+          const travelledX = ride.x - before.x,
+            travelledZ = ride.z - before.z;
+          if (Math.hypot(travelledX, travelledZ) > 0.001) {
             moving = true;
-            ride.direction = movementDirection(dx, dz);
+            const heading = Math.atan2(travelledX, travelledZ);
+            if (ride.heading != null) {
+              const turn = heading - ride.heading;
+              ride.turn = Math.max(
+                -1,
+                Math.min(1, Math.sin(turn) * 0.65 + ride.turn),
+              );
+            }
+            ride.heading = heading;
+            ride.direction = movementDirection(travelledX, travelledZ);
           } else if (!manual) ride.targets = [];
         }
         if (ride.phase === "riding" && ride.exit && !ride.targets.length) {
@@ -204,6 +217,25 @@ export function createSurfRide(canLand = (p) => isSand(p.x, p.z)) {
         }
       }
       const trick = Math.max(0, (time - ride.trickStarted) / 850);
+      ride.turn *= Math.exp(-dt * 5);
+      const heading = ride.heading ?? (ride.direction * Math.PI) / 4;
+      ride.visualHeading ??= heading;
+      const difference = heading - ride.visualHeading;
+      // Follow the shorter arc across the wrap at ±π. Gameplay still uses
+      // the actual steering direction and gets the same immediate response.
+      ride.visualHeading +=
+        Math.atan2(Math.sin(difference), Math.cos(difference)) *
+        (1 - Math.exp(-Math.max(0, dt) * 15));
+      ride.trail = ride.trail.filter((point) => time - point.time < 760);
+      const newest = ride.trail.at(-1);
+      if (
+        moving &&
+        ride.phase === "riding" &&
+        trick >= 1 &&
+        (!newest || Math.hypot(ride.x - newest.x, ride.z - newest.z) > 0.24)
+      ) {
+        ride.trail.push({ x: ride.x, z: ride.z, time, heading: ride.heading });
+      }
       last = {
         x: ride.x,
         z: ride.z,
@@ -211,6 +243,15 @@ export function createSurfRide(canLand = (p) => isSand(p.x, p.z)) {
         phase: ride.phase,
         moving,
         wave: moving && ride.phase === "riding" ? 0.75 : 0,
+        trail: ride.trail,
+        heading: ride.heading,
+        visualHeading: ride.visualHeading,
+        turn: ride.turn,
+        transition: Math.min(
+          1,
+          (time - ride.started) / (ride.phase === "stepping" ? 420 : 1200),
+        ),
+        trickProgress: trick < 1 && ride.phase === "riding" ? trick : null,
         time,
         lift:
           trick < 1 && ride.phase === "riding"
@@ -226,27 +267,4 @@ export function createSurfRide(canLand = (p) => isSand(p.x, p.z)) {
       return origin;
     },
   };
-}
-// A dedicated painted foam cycle follows the board's heading. Its alpha fades
-// naturally into the ocean; the old solid crescent/oval water effect is gone.
-export function drawSurfWave(ctx, at, unit, ride, image, sheet) {
-  if (!ride || ride.wave <= 0 || !image || !sheet) return;
-  const p = at(ride.x, ride.z),
-    frame = Math.floor(ride.time / sheet.frameMs) % sheet.columns;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate((-ride.direction * Math.PI) / 4);
-  ctx.globalAlpha = 0.8;
-  ctx.drawImage(
-    image,
-    frame * sheet.cw,
-    0,
-    sheet.cw,
-    sheet.ch,
-    -unit * 0.7,
-    -unit * 2.15,
-    unit * 1.4,
-    unit * 2.8,
-  );
-  ctx.restore();
 }

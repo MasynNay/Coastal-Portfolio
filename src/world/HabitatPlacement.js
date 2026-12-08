@@ -57,6 +57,7 @@ const surfaces = {
 };
 const floorResidents =
   /crab|lobster|shrimp|crayfish|snail|seastar|starfish|urchin|clam|scallop|oyster|sea cucumber|corydoras|loach|frog|lizard|salamander|axolotl|newt|pleco|flounder|goby/i;
+const settledResidents = /(?:anemone|urchin|sand dollar|clam|oyster|star)$/i;
 const floor = [
   [50, 86],
   [30, 82],
@@ -75,15 +76,17 @@ export function habitatPlacement(
   aquatic = false,
 ) {
   return residentLayout(quantity).map((resident, index) => {
+    const settled = aquatic && settledResidents.test(species.name);
     if (
       aquatic &&
+      !settled &&
       !floorResidents.test(species.name) &&
       !["Shellfish", "Amphibians"].includes(species.category)
     ) {
       return {
         ...resident,
         placement: "water",
-        motion: "swim",
+        motion: /jellyfish/i.test(species.name) ? "drift" : "swim",
         top: quantity === 1 ? 43 : resident.top + 8,
       };
     }
@@ -92,7 +95,9 @@ export function habitatPlacement(
     )[index];
     const category = species.category?.toLowerCase() || "";
     const motion = aquatic
-      ? "bottom"
+      ? settled
+        ? "bottom-rest"
+        : "bottom"
       : category.includes("butterfl") || category.includes("dragonfl")
         ? "perch-flight"
         : category.includes("mantis")

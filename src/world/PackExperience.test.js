@@ -112,37 +112,34 @@ test("ten-pack reveal is a single durable transaction", () => {
   finishPack();
   expect(readCardCollection().pending).toBeNull();
 });
-test(
-  "pack collection can exceed the old 99-pack ceiling and ten-pack grants never partially apply",
-  () => {
-    localStorage.setItem(
-      "island-card-collection-v2",
-      JSON.stringify({
-        version: 2,
-        packs: { kanto: 99 },
-        cards: {},
-        pending: null,
-      }),
-    );
-    expect(collectPack("kanto", 10)).toBe(true);
-    expect(readCardCollection().packs.kanto).toBe(109);
+test("pack collection can exceed the old 99-pack ceiling and ten-pack grants never partially apply", () => {
+  localStorage.setItem(
+    "island-card-collection-v2",
+    JSON.stringify({
+      version: 2,
+      packs: { kanto: 99 },
+      cards: {},
+      pending: null,
+    }),
+  );
+  expect(collectPack("kanto", 10)).toBe(true);
+  expect(readCardCollection().packs.kanto).toBe(109);
 
-    localStorage.setItem(
-      "island-card-collection-v2",
-      JSON.stringify({
-        version: 2,
-        packs: { kanto: PACK_LIMIT - 5 },
-        cards: {},
-        pending: null,
-      }),
-    );
-    expect(collectPack("kanto", 10)).toBe(false);
-    expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT - 5);
-    expect(collectPack("kanto", 5)).toBe(true);
-    expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
-    expect(collectPack("kanto")).toBe(false);
-  },
-);
+  localStorage.setItem(
+    "island-card-collection-v2",
+    JSON.stringify({
+      version: 2,
+      packs: { kanto: PACK_LIMIT - 5 },
+      cards: {},
+      pending: null,
+    }),
+  );
+  expect(collectPack("kanto", 10)).toBe(false);
+  expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT - 5);
+  expect(collectPack("kanto", 5)).toBe(true);
+  expect(readCardCollection().packs.kanto).toBe(PACK_LIMIT);
+  expect(collectPack("kanto")).toBe(false);
+});
 
 test("dispensed packs persist unopened; one tear consumes one pack and awards exactly five cards", () => {
   expect(ripOwnedPack("kanto")).toBeNull();
@@ -204,9 +201,9 @@ test("earlier cards migrate and invalid saved reveal indexes cannot break the al
 });
 test("tearing needs a cross-seal drag and can continue after a partial tear", () => {
   expect(tearDistance(10, 10, 200)).toBe(0);
-  expect(tearDistance(10, 60, 200)).toBeGreaterThan(0.3);
-  expect(tearDistance(10, 60, 200, 0.7)).toBe(1);
-  expect(tearDistance(180, 0, 200)).toBe(1);
+  expect(tearDistance(10, 60, 200)).toBe(0.25);
+  expect(tearDistance(10, 68, 200, 0.7)).toBe(1);
+  expect(tearDistance(180, 0, 200, 0.4)).toBe(0.4);
 });
 test("No-Face's gold is awarded once per completed offering and never by a canceled greeting", () => {
   const gift = createNoFace(),

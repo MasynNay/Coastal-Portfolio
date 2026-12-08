@@ -98,6 +98,7 @@ function pointAt(route, distance) {
       Math.min(1, Math.max(0, (distance - distances[lo - 1]) / (length || 1))),
     ),
     direction: movementDirection(b.x - a.x, b.z - a.z),
+    heading: Math.atan2(b.x - a.x, b.z - a.z),
   };
 }
 
@@ -148,10 +149,20 @@ export function createBikeRide() {
             : t > seconds - ramp
               ? route.length - (bike.speed * (seconds - t) ** 2) / (2 * ramp)
               : bike.speed * (t - ramp / 2);
+        const position = pointAt(route, distance);
+        const before = pointAt(route, Math.max(0, distance - 0.65));
+        const after = pointAt(route, Math.min(route.length, distance + 0.65));
+        // A shallow bank follows the curve in world space. Project it toward
+        // the camera so a broadside rider doesn't tip forward through a turn.
+        const bank =
+          Math.sin(after.heading - before.heading) *
+          Math.cos(position.heading) *
+          0.11;
         snapshot = {
           id: bike.id,
           phase: "riding",
-          ...pointAt(route, distance),
+          ...position,
+          bank,
           moving: true,
           time: distance * 75,
         };

@@ -51,6 +51,19 @@ export function useCardSwipe(onSwipe) {
   return {
     onPointerDown: (e) => {
       swiped.current = false;
+      const control = e.target.closest?.(
+        "button, a, input, select, textarea, [role='button']",
+      );
+      // Capturing a child button's pointer on the carousel retargets the
+      // ensuing click to the carousel itself in a real browser.
+      if (
+        control &&
+        control !== e.currentTarget &&
+        e.currentTarget.contains(control)
+      ) {
+        start.current = null;
+        return;
+      }
       if (e.button === 0) e.currentTarget.setPointerCapture?.(e.pointerId);
       start.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
     },

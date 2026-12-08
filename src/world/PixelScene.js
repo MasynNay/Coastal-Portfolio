@@ -4,7 +4,7 @@ import {
   drawPlayground,
   drawZiplineTrolley,
 } from "./Playground";
-import { drawClimber } from "./PlaygroundPoses";
+import { drawClimber, seatPlacement } from "./PlaygroundPoses";
 import { customLookForAsset } from "./CustomWardrobe";
 import { ropeGrip } from "./RopeAnchors";
 import {
@@ -14,7 +14,14 @@ import {
   groveTree,
 } from "./ForestGrove";
 import { drawWindSong } from "./WindStatue";
-import { surfboard, drawSurfWave } from "./SurfRide";
+import { surfboard } from "./SurfRide";
+import {
+  drawSurfDeck,
+  drawSurfShoulder,
+  drawSurfTrail,
+  surfBody,
+  surfPresentation,
+} from "./SurfPresentation";
 import { skyBirds } from "./Sky";
 import {
   beachSprites,
@@ -38,16 +45,12 @@ import { abilityActive, abilityColumn } from "./Abilities";
 import { drawFishingLine } from "./FishingLine";
 import { fishingPoseTime } from "./Fishing";
 import { personHeight, animalHeight } from "./Movement";
-import { createFootfalls, gaitTimeForSheet } from "./Gait";
+import { createFootfalls, gaitTimeForSheet, runningContactLift } from "./Gait";
 import { playerPose } from "./PlayerPose";
 import { activityAsset, characterAsset } from "./Wardrobe";
-import { authoredFrameTime, spriteFrame, runningLift } from "./animation";
+import { authoredFrameTime, spriteFrame } from "./animation";
 import { trampolineFrameTime } from "./TrampolineMotion";
-import {
-  drawWildlifeContact,
-  idleBodyMotion,
-  wildlifePose,
-} from "./WildlifeMotion";
+import { drawWildlifeContact, wildlifePose } from "./WildlifeMotion";
 import { createTownTerrain } from "./TownTerrain";
 import { watercraft } from "./Harbor";
 import { boardPose } from "./Riding";
@@ -195,11 +198,18 @@ export function createCanvasScene(host, invalidate = () => {}) {
     ctx.translate(-p.x, -p.y);
     sprite(spot.art, spot.x, spot.z, spot.h, 0, false, state.worldTime);
     if (seated) {
-      sprite(
-        activityAsset(state.character, state.outfit, "water-ride", artwork),
+      const height = personHeight(state.character);
+      const seat = seatPlacement(
         spot.x + spot.seatX,
         spot.z + spot.seatZ,
-        personHeight(state.character),
+        height,
+        spot.direction,
+      );
+      sprite(
+        activityAsset(state.character, state.outfit, "water-ride", artwork),
+        seat.x,
+        seat.z,
+        height,
         spot.direction,
         false,
         0,
@@ -209,52 +219,37 @@ export function createCanvasScene(host, invalidate = () => {}) {
   }
   function drawSurfer(entry, state) {
     const ride = entry.ride;
-    if (ride)
-      drawSurfWave(
-        ctx,
-        at,
-        unit,
-        ride,
-        image("surf-wake"),
-        artwork["surf-wake"],
-      );
-    const point = at(entry.x, entry.z),
-      heading = ride?.direction ?? 6;
-    ctx.save();
-    ctx.translate(point.x, point.y - (ride?.lift || 0) * unit);
-    ctx.rotate(
-      [0, Math.PI / 4, 0, Math.PI / 4, 0, -Math.PI / 4, 0, -Math.PI / 4][
-        heading
-      ],
+    if (!ride) {
+      sprite("surfboard", entry.x, entry.z, 2.6, 6);
+      return;
+    }
+    const pose = surfPresentation(ride);
+    const contact = at(entry.x, entry.z);
+    drawSurfTrail(ctx, at, unit, ride);
+    drawSurfShoulder(ctx, contact, unit, ride, pose);
+    if (pose.step <= 0.45)
+      drawSurfDeck(ctx, image("surfboard"), contact, unit, pose);
+    const body = surfBody(
+      entry.id,
+      entry.player ? state.outfit : entry.outfit,
+      ride,
+      pose,
+      artwork,
     );
-    ctx.translate(-point.x, -point.y);
     sprite(
-      "surfboard",
+      body.asset,
       entry.x,
       entry.z,
-      2.6,
-      heading,
-      !!ride,
-      state.rideTime ?? state.worldTime,
+      personHeight(entry.id),
+      pose.direction,
+      body.moving,
+      body.time,
+      pose.step > 0.45 ? 0 : pose.deckLift,
+      true,
+      pose.trick == null && pose.step === 0
+        ? { rotate: (ride.turn || 0) * 0.065 }
+        : null,
     );
-    ctx.restore();
-    if (ride)
-      sprite(
-        activityAsset(
-          entry.id,
-          entry.player ? state.outfit : entry.outfit,
-          ride.phase === "launching" ? "water-ride" : "board-ride",
-          artwork,
-        ),
-        entry.x,
-        entry.z,
-        personHeight(entry.id),
-        ride.direction,
-        true,
-        ride.time,
-        0.05 + (ride.lift || 0),
-        true,
-      );
   }
   function sprite(
     id,
@@ -780,17 +775,20 @@ export function createCanvasScene(host, invalidate = () => {}) {
                   )
                 : r.time,
             lift: r.bounce || 0,
+            motion: r.bike && r.bikeBank ? { rotate: r.bikeBank } : null,
           });
       for (const a of state.animals || animals) {
         const base = a.art || (a.kind === "dog" ? a.id : "duck");
         const swimming = base + "-swim";
+        const motion = reduceMotion?.matches
+          ? null
+          : wildlifePose(a, state.worldTime);
         sprites.push({
           ...a,
           art: a.inWater && artwork[swimming] ? swimming : base,
           h: animalHeight(a),
-          motion: reduceMotion?.matches
-            ? null
-            : wildlifePose(a, state.worldTime),
+          moving: motion?.animate ?? a.moving,
+          motion,
         });
       }
     }
@@ -955,10 +953,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
           ? 0
           : (glide?.direction ??
             (acting ? state.abilityEffect.direction : state.direction)),
-        lift:
-          glide?.lift ??
-          tumble?.lift ??
-          runningLift(artwork[costume], state.moving, state.gaitTime),
+        lift: glide?.lift ?? tumble?.lift ?? 0,
         moving:
           !!state.salute ||
           acting ||
@@ -995,29 +990,11 @@ export function createCanvasScene(host, invalidate = () => {}) {
                           ? time
                           : state.gaitTime,
         player: true,
+        motion:
+          cycling && state.bikeRide.bank
+            ? { rotate: state.bikeRide.bank }
+            : null,
       });
-    // Ducks keep their own familiar sheet on both terrains; a soft wake makes
-    // swimming clear without a second sprite or a hard position jump.
-    for (const a of sprites.filter(
-      (a) => ["duck", "goose"].includes(a.kind) && a.inWater,
-    )) {
-      const p = at(a.x, a.z);
-      ctx.save();
-      ctx.strokeStyle = "#d0f7f285";
-      ctx.lineWidth = Math.max(1, unit * 0.035);
-      ctx.beginPath();
-      ctx.ellipse(
-        p.x,
-        p.y - unit * 0.04,
-        unit * 0.44,
-        unit * 0.13,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.stroke();
-      ctx.restore();
-    }
     if (glide) {
       const p = at(state.position.x, state.position.z);
       ctx.save();
@@ -1120,6 +1097,14 @@ export function createCanvasScene(host, invalidate = () => {}) {
                 artwork,
               );
               const ground = at(pose.x, pose.z);
+              const height = personHeight(id);
+              const seat = seatPlacement(
+                pose.x,
+                pose.z,
+                height,
+                pose.direction,
+                pose.seated ? (pose.seatWeight ?? 1) : 0,
+              );
               ctx.save();
               const pivotY =
                 ground.y - (pose.lift + personHeight(id) * 0.5) * personUnit;
@@ -1129,12 +1114,9 @@ export function createCanvasScene(host, invalidate = () => {}) {
               ctx.translate(-ground.x, -pivotY);
               sprite(
                 asset,
-                pose.x,
-                pose.z +
-                  (pose.seatWeight ?? (pose.anchor === "hips" ? 1 : 0)) *
-                    personHeight(id) *
-                    0.29,
-                personHeight(id),
+                seat.x,
+                seat.z,
+                height,
                 pose.direction,
                 pose.trampolineFrame != null || pose.crouch || !!pose.moving,
                 pose.trampolineFrame != null
@@ -1159,21 +1141,22 @@ export function createCanvasScene(host, invalidate = () => {}) {
           const pose = human
             ? settleFootfall(a, artwork[a.art], state.worldTime)
             : a;
-          const motion =
-            a.motion ||
-            (!reduceMotion?.matches &&
-            human &&
-            !pose.moving &&
-            artwork[pose.art]?.action === "walk"
-              ? idleBodyMotion(a.id, state.worldTime)
-              : null);
+          const runLift = reduceMotion?.matches
+            ? 0
+            : runningContactLift(
+                artwork[pose.art],
+                pose.moving,
+                pose.time,
+                a.h,
+              );
+          const motion = a.motion;
           if (a.motion)
             drawWildlifeContact(ctx, at(a.x, a.z), unit, a, a.motion);
           if (human && ["walk", "run"].includes(artwork[pose.art]?.action)) {
             const ground = at(a.x, a.z);
             // A small contact shadow keeps the feet anchored to the terrain
             // through the drawn stride, especially on stone paths.
-            ctx.fillStyle = "#182f3280";
+            ctx.fillStyle = `rgba(24, 47, 50, ${0.48 - runLift * 1.5})`;
             ctx.beginPath();
             ctx.ellipse(
               ground.x,
@@ -1191,15 +1174,18 @@ export function createCanvasScene(host, invalidate = () => {}) {
           // softer grass and stone, without replacing its recognizable drawing.
           if (a.art === "building-skills")
             ctx.filter = "saturate(.82) brightness(.96)";
+          if (a.art?.startsWith("town-") && !human)
+            ctx.filter = "saturate(.88) brightness(.97)";
           sprite(
             pose.art,
-            a.x,
+            a.x + (motion?.offsetX || 0),
             a.z,
             a.h,
             pose.direction || 0,
             pose.moving,
             pose.time ?? time,
             (a.lift || 0) +
+              runLift +
               (motion?.lift || 0) +
               (a.player ? playerDance?.bounce || 0 : 0),
             human,

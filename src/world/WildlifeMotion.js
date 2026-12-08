@@ -18,68 +18,59 @@ function individualPhase(id = "") {
   return phase / 997;
 }
 
-export function idleBodyMotion(id, time) {
-  // A very small breath through the torso, pivoted at the planted feet.
-  const breath = (1 - Math.cos(tau * (time / 2700 + individualPhase(id)))) / 2;
-  return { scaleX: 1 + breath * 0.009, scaleY: 1 + breath * 0.017 };
-}
-
 export function wildlifePose(actor, time) {
   const offset = individualPhase(actor.id);
-  const wave = (period) => Math.sin(tau * (time / period + offset));
-  const phase = (period) => (time / period + offset) % 1;
+  const age = Math.max(0, time - (actor.spawnedAt ?? 0));
+  const phase = (period) => (age / period + offset) % 1;
+  const wave = (period) => Math.sin(tau * phase(period));
   if (actor.kind === "duck" || actor.kind === "goose") {
     if (actor.inWater)
       return {
-        lift: wave(1300) * 0.045,
-        rotate: wave(1700) * 0.025,
+        lift: wave(1600) * 0.025,
         wake: actor.moving ? phase(1200) : null,
       };
-    return actor.moving ? { lift: Math.abs(wave(410)) * 0.07 } : null;
+    return { shadow: 0 };
   }
   if (actor.kind === "dog") {
     if (actor.sniffing) {
-      const dip = (1 - Math.cos(tau * phase(690))) / 2;
+      const dip = (1 - Math.cos(tau * phase(1400))) / 2;
       const side = Math.sign(Math.sin((actor.direction * Math.PI) / 4));
-      return { rotate: dip * side * 0.14, scaleY: 1 - dip * 0.05 };
+      return { rotate: dip * side * 0.055, shadow: 0 };
     }
-    if (actor.moving) {
-      const footfall = Math.sin(((actor.time ?? time) * tau) / 350);
-      return { lift: Math.abs(footfall) * 0.09, scaleY: 1 + footfall * 0.023 };
-    }
-    return idleBodyMotion(actor.id, time);
+    return { shadow: 0 };
   }
-  if (actor.kind === "pond")
-    return {
-      lift: wave(1500) * 0.09,
-      rotate: wave(980) * 0.055,
-      scaleX: 1 + wave(410) * 0.02,
-    };
+  if (actor.kind === "pond") return null;
   if (actor.kind !== "land") return null;
-  if (actor.lift > 0) return { rotate: wave(410) * 0.11, shadow: actor.lift };
+  if (actor.lift > 0) return { shadow: actor.lift, animate: false };
   switch (bugMotionStyle(actor.category)) {
-    case "flutter":
+    case "flutter": {
+      const lift = 0.32 + wave(1400) * 0.13;
       return {
-        lift: 0.34 + wave(880) * 0.15,
-        rotate: wave(760) * 0.13,
-        scaleX: 1 + wave(155) * 0.07,
-        shadow: 0.34,
+        lift,
+        offsetX: wave(2300) * 0.16,
+        rotate: wave(1400) * 0.065,
+        shadow: lift,
+        animate: true,
       };
-    case "hover":
+    }
+    case "hover": {
+      const lift = 0.28 + wave(1900) * 0.055;
       return {
-        lift: 0.27 + wave(1000) * 0.075,
-        rotate: wave(540) * 0.08,
-        scaleX: 1 + wave(100) * 0.035,
-        shadow: 0.27,
+        lift,
+        offsetX: wave(3000) * 0.13,
+        rotate: wave(1900) * 0.035,
+        shadow: lift,
+        animate: true,
       };
+    }
     case "sway":
-      return { rotate: wave(1600) * 0.09, scaleY: 1 + wave(970) * 0.025 };
+      return { animate: phase(3900) < 0.17, shadow: 0 };
     case "scuttle":
-      return { lift: Math.abs(wave(250)) * 0.045, rotate: wave(250) * 0.06 };
+      return { animate: phase(3300) < 0.23, shadow: 0 };
     default: {
-      const hop = Math.max(0, Math.sin((Math.PI * phase(2450)) / 0.26));
-      const lift = phase(2450) < 0.26 ? hop * 0.25 : 0;
-      return { lift, scaleY: 1 + lift * 0.12, shadow: lift };
+      const jump = phase(4300) / 0.105;
+      const lift = jump < 1 ? 0.19 * 4 * jump * (1 - jump) : 0;
+      return { lift, shadow: lift, animate: jump < 1 };
     }
   }
 }
@@ -106,10 +97,12 @@ export function drawWildlifeContact(ctx, p, unit, actor, motion) {
       ctx.stroke();
     }
     ctx.restore();
-  } else if (motion.shadow > 0) {
-    ctx.fillStyle = "#21363255";
+  } else if (motion.shadow != null) {
+    const lift = motion.shadow;
+    const size = (actor.h || 0.75) * unit;
+    ctx.fillStyle = `rgba(27, 47, 40, ${0.29 / (1 + lift * 1.8)})`;
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y, unit * 0.15, unit * 0.055, 0, 0, tau);
+    ctx.ellipse(p.x, p.y, size * (0.26 + lift * 0.09), size * 0.085, 0, 0, tau);
     ctx.fill();
   }
 }

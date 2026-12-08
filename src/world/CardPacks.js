@@ -386,8 +386,11 @@ export function CardCollection({ onBack, onShop, initialTab = "packs" }) {
             key={opening}
             pack={pack}
             onRip={() => {
-              ripOwnedPack(opening);
+              if (!ripOwnedPack(opening)) return false;
               islandSound("tear");
+              return true;
+            }}
+            onReveal={() => {
               setOpening(null);
               setRevealing(true);
             }}

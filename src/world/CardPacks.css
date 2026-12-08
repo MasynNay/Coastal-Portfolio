@@ -202,65 +202,103 @@
 }
 .sealed-booster {
   position: relative;
-  width: min(275px, 90%);
-  margin: 28px auto;
-  perspective: 600px;
+  width: min(240px, 68vw);
+  margin: 30px auto;
+  aspect-ratio: 0.66;
+  isolation: isolate;
+  filter: drop-shadow(4px 12px 12px #0007);
 }
-.sealed-booster .booster-art {
-  padding-top: 18px;
+.tear-wrapper {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--wrapper-cut);
 }
 .pack-tear-seam {
   position: absolute;
-  top: 0;
+  top: -12px;
   left: 0;
   right: 0;
-  height: 48px;
+  height: 68px;
   z-index: 7;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  cursor: ew-resize;
+  cursor: grab;
   touch-action: none;
   user-select: none;
-  color: #2e4243;
-  border-top: 1px solid #fff4c7;
-  border-bottom: 1px dashed #8b7952;
-  background: repeating-linear-gradient(90deg, #bdbb89 0 2px, #e5dfad 2px 4px);
+}
+.pack-tear-seam:active {
+  cursor: grabbing;
 }
 .pack-tear-seam:focus-visible {
   outline: 3px solid #a5dcd4;
   outline-offset: 5px;
 }
-.pack-tear-seam span {
-  font-size: 11px;
-  letter-spacing: 2px;
-  font-weight: 800;
-  z-index: 2;
-}
-.pack-tear-seam i {
+.tear-grip {
   position: absolute;
-  left: 0;
-  top: 50%;
-  height: 5px;
-  width: var(--tear);
-  background: #193336;
-  box-shadow: 0 2px 1px #fff8c7;
-  transform: rotate(-1deg);
+  top: 29px;
+  left: var(--tear);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  transform: translateX(-50%);
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: #19373a;
+  color: #fcf3da;
+  font:
+    700 22px/1 system-ui,
+    sans-serif;
+  box-shadow: 0 2px 6px #0006;
   pointer-events: none;
 }
 .tear-flap {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--tear);
-  height: 35px;
-  background: linear-gradient(#fff8d9, #aca981);
-  border-bottom: 1px solid #f7e1a4;
-  z-index: 8;
+  inset: 0;
+  clip-path: var(--foil-cut);
+  transform-origin: var(--tear) 11%;
+  transform: translateY(calc(-21px * var(--pull)))
+    rotate(calc(23deg * var(--pull)));
+  filter: brightness(1.22);
   pointer-events: none;
-  transform-origin: right center;
-  box-shadow: 0 4px 5px #0003;
+}
+.tear-stack {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  bottom: 2%;
+  left: 6%;
+  border: 4px solid #ccdbcf;
+  border-radius: 9px;
+  background: linear-gradient(150deg, #477588, #1d3c54 54%, #102735);
+  box-shadow:
+    inset 0 0 0 2px #ffffff40,
+    0 3px 0 #9db4ac;
+  transform: translateY(calc(-29px * var(--pull)));
+}
+.sealed-booster[data-open="true"] .tear-grip {
+  visibility: hidden;
+}
+.sealed-booster[data-open="true"] .tear-flap {
+  animation: foil-release 260ms ease-out both;
+}
+.sealed-booster[data-open="true"] .tear-stack {
+  animation: stack-emerge 260ms ease-out both;
+}
+@keyframes foil-release {
+  to {
+    transform: translate(26%, -20%) rotate(32deg);
+    opacity: 0;
+  }
+}
+@keyframes stack-emerge {
+  to {
+    transform: translateY(-24%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sealed-booster .tear-flap,
+  .sealed-booster .tear-stack {
+    animation: none !important;
+  }
 }
 .tear-keyboard-help {
   font-size: 12px;

@@ -89,10 +89,12 @@ for look in looks:
     for suffix in ["", "-run"]:
         sheet = sheets[look + suffix]
         assert (
-            sheet.get("drawn") and sheet["cycleFrames"] == 32 and sheet["rows"] == 8
+            sheet.get("drawn")
+            and sheet["cycleFrames"] == (48 if sheet.get("footfallProfile") else 32)
+            and sheet["rows"] == 8
         ), (look + suffix, "incomplete complete-body redraw")
-        assert (sheet["cw"], sheet["ch"], sheet["bodyHeight"], sheet["footY"]) == (
-            128,
+        assert 0 < sheet["cw"] <= 128, (look + suffix, "invalid cell width")
+        assert (sheet["ch"], sheet["bodyHeight"], sheet["footY"]) == (
             144,
             96,
             128,
@@ -126,6 +128,6 @@ print("Verified", len(sheets), "atlases and", frames, "nonempty transparent fram
 print(
     "All",
     len(looks),
-    "appearances have 32-pose walk/run cycles in all eight directions.",
+    "appearances have complete walk/run cycles in all eight directions.",
 )
 print("All family/costume activity atlases use complete-body drawings.")

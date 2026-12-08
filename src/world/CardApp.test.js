@@ -29,7 +29,14 @@ test("shop presents a single collection and sends collected packs to the bag", (
   const navigate = jest.fn();
   act(() => root.render(<CardPacks onInventory={navigate} />));
   expect(host.querySelectorAll(".booster-art")).toHaveLength(1);
-  act(() => button("Collect Pack").click());
+  const shop = host.querySelector(".card-shop-feature");
+  shop.setPointerCapture = jest.fn();
+  const collect = button("Collect Pack");
+  const press = new Event("pointerdown", { bubbles: true });
+  Object.assign(press, { button: 0, pointerId: 1, clientX: 80, clientY: 240 });
+  act(() => collect.dispatchEvent(press));
+  expect(shop.setPointerCapture).not.toHaveBeenCalled();
+  act(() => collect.click());
   expect(readCardCollection().packs.kanto).toBe(1);
   act(() => host.querySelector(".card-app-nav button:last-child").click());
   expect(navigate).toHaveBeenCalledWith("album");
@@ -79,6 +86,39 @@ test("navigation preserves an unfinished pack and Resume continues the same save
       (n, c) => n + c.quantity,
       0,
     ),
+  ).toBe(5);
+});
+test("a partial tear leaves the pack sealed and completing that gesture awards five cards once", () => {
+  collectPack("kanto");
+  act(() =>
+    root.render(<CardCollection onBack={() => {}} onShop={() => {}} />),
+  );
+  act(() => button("Open Pack ·").click());
+  const seal = host.querySelector('[role="slider"]');
+  seal.getBoundingClientRect = () => ({ left: 80, width: 200 });
+  const pointer = (type, clientX) => {
+    const event = new Event(type, { bubbles: true });
+    Object.assign(event, { button: 0, pointerId: 1, clientX });
+    seal.dispatchEvent(event);
+  };
+  act(() => {
+    pointer("pointerdown", 80);
+    pointer("pointermove", 160);
+    pointer("pointerup", 160);
+  });
+  expect(seal.getAttribute("aria-valuenow")).toBe("40");
+  expect(readCardCollection().packs.kanto).toBe(1);
+  act(() => {
+    pointer("pointerdown", 160);
+    pointer("pointermove", 280);
+    pointer("pointermove", 290);
+    pointer("pointerup", 290);
+  });
+  const saved = readCardCollection();
+  expect(saved.packs.kanto).toBe(0);
+  expect(saved.pending.cards).toHaveLength(5);
+  expect(
+    Object.values(saved.cards).reduce((sum, card) => sum + card.quantity, 0),
   ).toBe(5);
 });
 test("horizontal swipes advance once, vertical drags and taps do not", () => {

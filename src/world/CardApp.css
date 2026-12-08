@@ -341,7 +341,7 @@
   margin: 14px auto;
 }
 .world-cards-dialog .card-app .sealed-booster {
-  width: min(245px, 48vw);
+  width: min(235px, 66vw, 37dvh);
 }
 .world-cards-dialog .card-app .tear-stage {
   padding: 0;

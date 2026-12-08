@@ -836,6 +836,22 @@
     steps(var(--frames, 4), jump-none) infinite;
   animation-delay: var(--resident-delay);
 }
+.habitat-resident[data-motion="perch"] .collection-sprite {
+  animation: habitat-perch-frames var(--resident-period)
+    steps(var(--frames, 4), jump-none) infinite;
+  animation-delay: var(--resident-delay);
+}
+@keyframes habitat-perch-frames {
+  0%,
+  64%,
+  81%,
+  100% {
+    background-position-x: 0%;
+  }
+  80% {
+    background-position-x: 100%;
+  }
+}
 @keyframes habitat-flight-frames {
   0%,
   40%,
@@ -881,13 +897,34 @@
   --resident-motion: surface-crawl;
   --resident-period: 6s;
 }
-@keyframes surface-perch {
+.habitat-resident[data-motion="bottom-rest"] .habitat-resident-body {
+  animation: none;
+}
+.habitat-resident[data-motion="drift"] {
+  --resident-motion: resident-drift;
+  --resident-period: 6.8s;
+}
+@keyframes resident-drift {
   0%,
   100% {
-    transform: rotate(-2deg);
+    transform: translate(-5%, 8%);
   }
-  50% {
-    transform: rotate(2deg);
+  40% {
+    transform: translate(4%, -13%);
+  }
+  72% {
+    transform: translate(6%, -3%);
+  }
+}
+@keyframes surface-perch {
+  0%,
+  65%,
+  84%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-1.4deg);
   }
 }
 @keyframes surface-flight {
@@ -952,10 +989,10 @@
     transform: translateX(-3%);
   }
   37% {
-    transform: translateX(-3%) scaleY(0.98);
+    transform: translateX(-3%);
   }
   46% {
-    transform: translateX(1%);
+    transform: translate(1%, -9%);
   }
   54%,
   71% {
@@ -1021,26 +1058,27 @@
   }
 }
 @keyframes resident-swim {
-  0% {
-    transform: translate(-20%, 5%) rotate(-3deg) scaleX(-1);
+  0%,
+  100% {
+    transform: translate(-19%, 4%) rotate(-2deg) rotateY(180deg);
   }
-  24% {
-    transform: translate(-8%, -13%) rotate(-5deg) scaleX(-1);
+  23% {
+    transform: translate(-4%, -9%) rotate(-3deg) rotateY(180deg);
   }
-  49% {
-    transform: translate(20%, -8%) rotate(3deg) scaleX(-1);
+  43% {
+    transform: translate(16%, -7%) rotate(2deg) rotateY(180deg);
   }
   50% {
-    transform: translate(20%, -8%) rotate(3deg) scaleX(1);
+    transform: translate(19%, -3%) rotateY(90deg);
   }
-  76% {
-    transform: translate(8%, 10%) rotate(5deg) scaleX(1);
+  57% {
+    transform: translate(16%, 1%) rotateY(0deg);
   }
-  99% {
-    transform: translate(-20%, 5%) rotate(-3deg) scaleX(1);
+  79% {
+    transform: translate(0, 8%) rotate(2deg) rotateY(0deg);
   }
-  100% {
-    transform: translate(-20%, 5%) rotate(-3deg) scaleX(-1);
+  92% {
+    transform: translate(-16%, 8%) rotateY(0deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

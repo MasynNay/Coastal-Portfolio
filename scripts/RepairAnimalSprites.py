@@ -63,6 +63,112 @@ def repair_frames(sheet, edits, baseline=None):
     sheet["revision"] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
+def repair_reviewed_motion():
+    """Remove photographed-sheet spill at the listed frame coordinates only."""
+    repairs = {
+        "CollectionArt": {
+            "fish-aurora": [(4, 53, 147, 19, 19), (5, 55, 145, 14, 15), (6, 58, 169, 19, 9)],
+            "fish-bamboo-shark": [(4, 17, 74, 10, 17)],
+            "fish-epaulette-shark": [(2, 17, 76, 8, 23)],
+            "fish-leopard-shark": [(2, 17, 77, 42, 56), (3, 16, 82, 34, 46), (4, 33, 87, 6, 15), (5, 33, 84, 7, 17), (6, 33, 81, 8, 20)],
+            "fish-swordtail": [(6, 24, 156, 18, 22)],
+            "dragonfly-green": [(2, 30, 33, 19, 43), (3, 30, 31, 23, 41)],
+            "dragonfly-hawker": [(6, 35, 80, 7, 22)],
+            "butterfly-driftwood": [(4, 163, 176, 20, 8), (4, 41, 177, 18, 7)],
+            "fish-yellow-boxfish": [(6, 154, 179, 42, 5)],
+            "fish-blue-ribbon-eel": [(0, 170, 111, 37, 29), (1, 169, 111, 37, 29), (4, 45, 158, 24, 23), (5, 45, 158, 24, 23)],
+            "fish-baby-zebra-shark": [(2, 23, 103, 34, 12), (3, 29, 106, 16, 10)],
+            "fish-baby-hooded-carpetshark": [(2, 17, 104, 9, 15)],
+            "fish-baby-coral-catshark": [(2, 17, 102, 8, 16)],
+            "fish-blue-ringed-octopus": [(4, 74, 49, 30, 9)],
+        },
+        "SpriteSheets": {
+            "fish-leopard-shark": [(2, 8, 18, 10, 13), (3, 8, 20, 8, 10)],
+            "fish-swordtail": [(6, 34, 79, 6, 7), (7, 34, 83, 5, 5)],
+            "dragonfly-green": [(2, 16, 31, 4, 7), (3, 17, 34, 3, 5)],
+            "butterfly-driftwood": [(4, 47, 58, 5, 2), (5, 49, 58, 5, 2)],
+            "fish-blue-ribbon-eel": [(0, 50, 22, 11, 8), (1, 51, 22, 11, 8), (4, 11, 36, 7, 6), (5, 12, 38, 7, 5)],
+            "fish-baby-zebra-shark": [(2, 8, 23, 8, 2), (3, 9, 24, 6, 3)],
+            "ladybug-peach": [(2, 19, 28, 6, 4), (3, 20, 28, 6, 4)],
+        },
+    }
+    from CleanSprites import islands, noise_pixels
+
+    fixed = []
+    for book_name, assets in repairs.items():
+        book = read_manifest(book_name)
+        for name, marks in assets.items():
+            s = book[name]
+            path = ROOT / ("public" + s["src"])
+            image = Image.open(path).convert("RGBA")
+            width = s.get("cw", s.get("width"))
+            height = s.get("ch", s.get("height"))
+            changed = 0
+            for column in {column for column, *_ in marks}:
+                rect = (column * width, 0, (column + 1) * width, height)
+                cell = image.crop(rect)
+                for fragment in islands(cell)[1:]:
+                    # Retain the connected body and any legitimate antennae.
+                    # The target mark must contain the majority of a fragment.
+                    if any(
+                        sum(x-1 <= px < x+w+1 and y-1 <= py < y+h+1 for px, py in fragment)
+                        > len(fragment) * 0.6
+                        for c, x, y, w, h in marks if c == column
+                    ):
+                        for point in fragment:
+                            cell.putpixel(point, (0, 0, 0, 0))
+                        changed += len(fragment)
+                image.paste(cell, rect)
+            if changed:
+                options = {"lossless": True, "method": 6} if path.suffix == ".webp" else {"optimize": True}
+                image.save(path, **options)
+                fixed.append((name, changed))
+            s["revision"] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+        save_manifest(book_name, book)
+
+    # Tiny detached pixels in four bicycle sheets came from the diagonal
+    # sampling pass. Recheck the complete cells and update their cache keys.
+    sheets = read_manifest("SpriteSheets")
+    for look in ("costume-portfolio", "costume-ezra-spider"):
+        for bike in ("acro", "mach"):
+            name = f"{look}-bike-{bike}"
+            s = sheets[name]
+            path = ROOT / ("public" + s["src"])
+            img = Image.open(path).convert("RGBA")
+            width, height = s["cw"], s["ch"]
+            removed = 0
+            for row in range(s["rows"]):
+                for col in range(s["columns"]):
+                    rect = (col * width, row * height, (col + 1) * width, (row + 1) * height)
+                    cell = img.crop(rect)
+                    noise = noise_pixels(cell)
+                    if noise:
+                        for point in noise:
+                            cell.putpixel(point, (0, 0, 0, 0))
+                        img.paste(cell, rect)
+                        removed += len(noise)
+            if removed:
+                img.save(path, optimize=True)
+                fixed.append((name, removed))
+            s["revision"] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    save_manifest("SpriteSheets", sheets)
+
+    # Two synthetic in-betweens on the swallow cut into the wing root.
+    # Hold the preceding intact drawing through each affected sample.
+    coast = read_manifest("CoastArt")
+    swallow = coast["swallow-flight"]
+    path = ROOT / ("public" + swallow["src"])
+    atlas = Image.open(path).convert("RGBA")
+    width, height = swallow["cw"], swallow["ch"]
+    for column in (11, 13):
+        intact = atlas.crop(((column - 1) * width, 0, column * width, height))
+        atlas.paste(intact, (column * width, 0))
+    atlas.save(path, optimize=True)
+    swallow["revision"] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    save_manifest("CoastArt", coast)
+    return fixed
+
+
 def clean_detached_fragments():
     """Remove visually reviewed neighboring-frame scraps in map and tank art.
 
@@ -236,6 +342,10 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--fragments" not in sys.argv:
-        main()
-    clean_detached_fragments()
+    if "--reviewed" in sys.argv:
+        fixed = repair_reviewed_motion()
+        print("Reviewed detached components:", fixed)
+    else:
+        if "--fragments" not in sys.argv:
+            main()
+        clean_detached_fragments()
