@@ -5,6 +5,7 @@ const patchNotes = [
     version: "1.8.6",
     date: "December 8, 2026",
     previousCommit: "58abf30d482ed2e8c483cb545ccce96aa1746a0e",
+    comparisonRef: "39ccd2c6a774a285ffe0e6736ce3f58e6b681ed8",
     changes: [
       "Rebuilt Everyday Hoodie Masyn's run across all eight directions from the original full-body drawings, with ordered steps and matched foot-contact baselines.",
       "Polished animal and bug motion on the island and in habitats. Cleaned stray fragments from eel, shark, dragonfly, butterfly and other creature artwork, and repaired two broken swallow frames.",
