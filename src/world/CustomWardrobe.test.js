@@ -90,7 +90,7 @@ test("wardrobe recoloring preserves transparent margins, face pixels and authore
     expect(get(65, 106)).toEqual([0, 0, 0, 0]);
     expect(result.sheet.fixedFrame).toEqual({ row: 0, column: 0, flip: true });
     expect(result.sheet.anchors[0]).toBe(64);
-    expect(result.sheet.baselines[0]).toBe(128);
+    expect(result.sheet.baselines[0]).toBe(artwork.masyn.baselines[0]);
   } finally {
     getContext.mockRestore();
   }

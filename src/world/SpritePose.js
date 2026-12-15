@@ -41,17 +41,23 @@ export default function SpritePose({
   const baselineShift = sheet.footfallProfile
     ? (sheet.footY - (sheet.baselines?.[cell] ?? sheet.footY)) * scale
     : 0;
-  const background = {
+  // Clip to one atlas cell before applying the stance offset. Otherwise a
+  // raised preview can reveal a few pixels from the row below it.
+  const layer = {
+    position: "absolute",
+    top: baselineShift,
+    left: align + ((previewWidth - sheet.cw) * scale) / 2,
+    width: sheet.cw * scale,
+    height: sheet.ch * scale,
     backgroundImage: `url(${imageSource(sheet)})`,
     backgroundRepeat: "no-repeat",
     backgroundSize: `${sheet.cw * (sheet.columns || 4) * scale}px ${sheet.ch * (sheet.rows || 8) * scale}px`,
-    backgroundPosition: `${-column * sheet.cw * scale + align + ((previewWidth - sheet.cw) * scale) / 2}px ${-pose.row * sheet.ch * scale + baselineShift}px`,
+    backgroundPosition: `${-column * sheet.cw * scale}px ${-pose.row * sheet.ch * scale}px`,
   };
   // Pixel-art previews use the same crisp policy as the walking renderer.
   // Only illustrated, non-pixel art needs the legacy edge-coverage layers.
   const layered = sheet.opaqueBody && !sheet.pixelArt;
   const rendering = sheet.pixelArt || !sheet.smooth ? "pixelated" : "auto";
-  const layer = { ...background, position: "absolute", inset: 0 };
   return (
     <span
       role="img"
@@ -61,26 +67,21 @@ export default function SpritePose({
         display: "inline-block",
         width: previewWidth * scale,
         height: sheet.ch * scale,
-        ...(layered ? { position: "relative" } : background),
-        imageRendering: rendering,
+        position: "relative",
+        overflow: "hidden",
         transform: pose.flip ? "scaleX(-1)" : undefined,
       }}
     >
       {layered && (
-        <>
-          <span
-            aria-hidden="true"
-            style={{ ...layer, imageRendering: "pixelated" }}
-          />
-          <span
-            aria-hidden="true"
-            style={{
-              ...layer,
-              imageRendering: rendering,
-            }}
-          />
-        </>
+        <span
+          aria-hidden="true"
+          style={{ ...layer, imageRendering: "pixelated" }}
+        />
       )}
+      <span
+        aria-hidden="true"
+        style={{ ...layer, imageRendering: rendering }}
+      />
     </span>
   );
 }

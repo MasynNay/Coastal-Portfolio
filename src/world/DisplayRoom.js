@@ -140,11 +140,6 @@ export default function DisplayRoom({ bugs, fish, shells, progress, onBack }) {
                     />
                   ) : (
                     <div className={`display-habitat ${item.kind}`}>
-                      <span
-                        style={{
-                          backgroundImage: `url(/world/collections/${item.kind === "fish" ? "aquarium" : bugHomeFor(resident, homes)}.webp)`,
-                        }}
-                      />
                       <HabitatResidents
                         species={resident}
                         quantity={1}

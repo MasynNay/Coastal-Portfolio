@@ -95,12 +95,6 @@ export default function Aquariums({ caught, onRelease }) {
                   onInspect={() => setInspect(inspect === f.id ? null : f.id)}
                   onRelease={onRelease ? () => onRelease(f.id) : undefined}
                 >
-                  <span
-                    className="tank-scenery"
-                    style={{
-                      backgroundImage: "url(/world/collections/aquarium.webp)",
-                    }}
-                  />
                   <HabitatResidents
                     species={f}
                     quantity={caught[f.id]}

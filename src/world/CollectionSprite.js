@@ -5,8 +5,8 @@ import { artwork } from "./art";
 
 // Large inspection drawings stay separate from map preloading. If a detailed
 // image fails in a browser, retain the SAME species' map atlas instead of an
-// empty enclosure. The hidden image observes real loading errors; CSS supplies
-// the atlas animation without per-resident React animation timers.
+// empty enclosure. The hidden image observes real loading errors. Icons run
+// their CSS animation, while a habitat uses the same sprite on its route clock.
 export default function CollectionSprite({ asset, label, paused = false }) {
   const [fallback, setFallback] = useState(false);
   useEffect(() => setFallback(false), [asset]);
@@ -32,6 +32,7 @@ export default function CollectionSprite({ asset, label, paused = false }) {
     <span
       role="img"
       aria-label={label}
+      data-detail-revision={sheet === detail ? detail.revision : undefined}
       className={"collection-sprite" + (paused ? " is-paused" : "")}
       style={{
         backgroundImage: `url(${src})`,

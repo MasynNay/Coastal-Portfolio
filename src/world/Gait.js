@@ -1,5 +1,10 @@
 import timing from "./Gait.json";
+import contacts from "./GaitContacts.json";
 import { walkSpeed, runSpeed } from "./Movement";
+import { spriteFrame } from "./animation";
+
+const settleMs = 115;
+const bodyOf = (asset) => asset.replace(/-run$/, "");
 
 // The engine stores stride phase in walking-clock milliseconds. A faster
 // movement speed gives a longer running stride instead of multiplying an
@@ -30,6 +35,33 @@ export function runningContactLift(sheet, moving, time, height) {
   return Math.sin(flight * Math.PI) * height * 0.045;
 }
 
+function closingStep(stride, sheet) {
+  const profile = contacts[stride.art];
+  if (!profile || profile.revision !== sheet.revision) return walkCycleMs / 10;
+  const cycle = sheet.cycleFrames || sheet.columns;
+  const interval = walkCycleMs / cycle;
+  let best = interval;
+  let bestScore = Infinity;
+  // Look only a few frames ahead. Pick a planted drawing with its legs and
+  // arms closest to the standing pose, then decelerate into it.
+  for (let steps = 1; steps <= Math.ceil(cycle * 0.105); steps++) {
+    const advance = interval * steps;
+    const frame = spriteFrame(
+      sheet,
+      stride.direction,
+      true,
+      gaitTimeForSheet(sheet, stride.time + advance),
+    );
+    const index = frame.row * sheet.columns + frame.column;
+    const score = profile.landings[index] + steps * 0.55;
+    if (score < bestScore) {
+      best = advance;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 // Land the last step before switching to the drawn standing pose. This keeps
 // one actor's stride independent of the other's and never blends two bodies.
 export function createFootfalls() {
@@ -41,30 +73,56 @@ export function createFootfalls() {
       return actor;
     }
     if (actor.moving) {
-      actors.set(actor.id, { stride: actor, stopped: null });
-      return actor;
+      let lead = 0;
+      if (
+        previous &&
+        actor.time >= previous.clock &&
+        actor.direction === previous.stride.direction &&
+        bodyOf(actor.art) === bodyOf(previous.stride.art)
+      ) {
+        // Resume from the footfall already on screen. Let real travel catch
+        // up over the next few steps, without rewinding an animated foot.
+        lead =
+          previous.stopped == null
+            ? Math.max(0, previous.lead - (actor.time - previous.clock) * 0.6)
+            : now - previous.stopped < settleMs
+              ? Math.max(0, previous.rendered - actor.time)
+              : 0;
+      }
+      const pose = lead ? { ...actor, time: actor.time + lead } : actor;
+      actors.set(actor.id, {
+        stride: pose,
+        sheet,
+        stopped: null,
+        clock: actor.time,
+        lead,
+      });
+      return pose;
     }
     if (!previous) return actor;
     const stride = previous.stride;
-    previous.stopped ??= now;
+    if (previous.stopped == null) {
+      previous.stopped = now;
+      previous.advance = closingStep(stride, previous.sheet);
+    }
     const age = now - previous.stopped;
     if (
-      age >= 115 ||
+      age >= settleMs ||
       Math.hypot(stride.x - actor.x, stride.z - actor.z) > 0.8 ||
-      stride.art.replace(/-run$/, "") !== actor.art
+      bodyOf(stride.art) !== actor.art
     ) {
       actors.delete(actor.id);
       return actor;
     }
-    // Let the pose advance by one or two authored frames, while the actual
-    // collision position remains planted and ready for the next input.
-    const t = age / 115;
+    // The actual collision position stays planted and ready for the next input.
+    const t = age / settleMs;
+    previous.rendered = stride.time + previous.advance * (1 - (1 - t) ** 2);
     return {
       ...actor,
       art: stride.art,
       direction: stride.direction,
       moving: true,
-      time: stride.time + (walkCycleMs / 10) * (1 - (1 - t) ** 2),
+      time: previous.rendered,
     };
   };
 }

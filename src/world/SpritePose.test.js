@@ -30,10 +30,12 @@ test("family and costume previews use one crisp frame in every direction", () =>
         );
         const preview = host.querySelector('[role="img"]');
         expect(preview.getAttribute("aria-label")).toBe("Hyrulian Adventurer");
-        expect(preview.children).toHaveLength(0);
-        expect(preview.style.imageRendering).toBe("pixelated");
-        expect(preview.style.backgroundImage).toContain("url(");
-        expect(preview.style.backgroundSize).not.toBe("");
+        expect(preview.children).toHaveLength(1);
+        expect(preview.style.overflow).toBe("hidden");
+        const cell = preview.firstElementChild;
+        expect(cell.style.imageRendering).toBe("pixelated");
+        expect(cell.style.backgroundImage).toContain("url(");
+        expect(cell.style.backgroundSize).not.toBe("");
       }
   } finally {
     act(() => root.unmount());

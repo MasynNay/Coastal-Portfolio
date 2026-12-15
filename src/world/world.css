@@ -1215,7 +1215,7 @@ button.world-progress:focus-visible {
   border: 1px solid #a8c6bc30;
   border-radius: 12px;
 }
-.journal-floats span:not(.sprite-pose) {
+.journal-floats > div > span:not(.sprite-pose) {
   font-size: 12px;
   margin-top: 6px;
 }

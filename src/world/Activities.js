@@ -186,12 +186,6 @@ export function Terrariums({ caught, onRelease }) {
               onInspect={() => setInspecting(inspecting === s.id ? null : s.id)}
               onRelease={onRelease ? () => onRelease(s.id) : undefined}
             >
-              <span
-                className="habitat-scenery"
-                style={{
-                  backgroundImage: `url(/world/collections/${bugHomeFor(s, homes)}.webp)`,
-                }}
-              />
               <HabitatResidents
                 species={s}
                 quantity={caught[s.id]}

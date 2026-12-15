@@ -5,6 +5,7 @@ import { imageSource } from "./ImageSource";
 import manifest from "./spriteManifest.json";
 import spriteSheets from "./SpriteSheets.json";
 import runPhases from "./RunPhases.json";
+import gaitContacts from "./GaitContacts.json";
 import climbArt from "./ClimbArt.json";
 import places from "./PlaceArt.json";
 import terrain from "./TerrainArt.json";
@@ -50,6 +51,12 @@ export const artwork = Object.fromEntries(
       ...sheet,
       id,
       ...(runPhases[id] ? { stridePhase: runPhases[id] } : {}),
+      ...(gaitContacts[id] && gaitContacts[id].revision === sheet.revision
+        ? {
+            baselines: gaitContacts[id].baselines,
+            footfallProfile: true,
+          }
+        : {}),
     },
   ]),
 );

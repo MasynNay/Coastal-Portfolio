@@ -8,6 +8,8 @@ All fifteen published appearances have separate walking and running cycles in ei
 
 After the normal run export, `python3 scripts/BuildHoodieRun.py` restores Masyn's reviewed hoodie stride from the original full-body art. The 48 timing samples hold twelve ordered drawings per direction and carry per-sample foot-contact baselines. `python3 scripts/AlignRunPhases.py` then measures the costume phase offsets against that stride.
 
+Run `python3 scripts/MeasureGaitContacts.py` after the finished atlases are in place. It measures the planted sole and compares poses against the same direction's standing drawing. Those measurements keep the sprite grounded during play and give the renderer a short, believable last step.
+
 `BuildActivities.py` publishes complete-body skating, tricks, wakeboarding, seated vehicle driving, cycling, surfing and fishing. Each available source has eight poses per direction. Bicycles and the family's axolotls are separate props beneath the person. Fishing bodies contain no rod: the canvas draws one pole, line and bobber. Uniform row scaling preserves anatomy and fits every pose inside its canvas; a seated figure is not stretched to standing height.
 
 All fifteen appearances now have complete drawings for all nine activity variants. No component-animation sources or outputs remain. `DirectionRows.json` preserves the visually checked Minish mounted-fishing rear-view correction. `ActivityPrompts.json` records the selected generation/edit inputs, including the completed missing north-facing fishing poses.
@@ -35,6 +37,8 @@ For bike fitting alone, use `BuildActivities.py --all --actions=bike`. `PoseGuid
 `CleanSprites.py` removes detached 1–3-pixel islands more than two pixels away from the body, preserving nearby antenna and whisker tips. Coastal sprites retain their authored origins. Run `python3 scripts/RepairAnimalSprites.py --fragments` for the visually reviewed neighboring-frame scraps in aquatic and dragonfly artwork. Fixed-origin drawings keep their authored raised feet and body motion; cleanup does not realign airborne poses. After changing creatures as well, run the cleanup without `--people`. `SpriteAudit.json` records the work. Content hashes refresh changed images in both the game and CSS previews.
 
 `python3 scripts/RepairAnimalSprites.py --reviewed` repairs the individually checked eel, shark, butterfly, dragonfly and other creature cells. It also restores the intact swallow wing drawings at the two malformed in-between samples. The edit coordinates apply to the shipped atlas layout.
+
+Run `python3 scripts/MeasureHabitatFrames.py` after updating the inspection atlases. It measures per-frame contact points and detects reversed drawings in the movement cycle. `HabitatSurfaces.js` maps the paths along each painting's branches, ledges and substrate. It also traces foreground objects that can hide a creature passing behind them. Update both sets of coordinates when replacing a habitat background.
 
 `VerifySprites.py` checks actual PNG dimensions, usable frames, alpha, palettes, margins, origins and distinct movement poses. `VerifyDirections.py` checks every canonical left/right reflection, including activities. These checks cannot judge anatomy or artistic quality; inspect the published sheets and workshop too. `PreviewPeople.py` produces the review sheets and animated family preview in `docs/`.
 

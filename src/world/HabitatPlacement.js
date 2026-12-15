@@ -1,110 +1,242 @@
 import { residentLayout } from "./CollectionCounts";
+import { aquariumSurfaces, habitatSurfaces } from "./HabitatSurfaces";
 
-// Coordinates are measured against the actual 3:2 habitat paintings.
-// Each terrestrial point is the contact surface, not the creature's center.
-// The same coordinates work at phone size and in the display room.
-const surfaces = {
-  terrarium: [
-    [50, 38],
-    [31, 38],
-    [72, 40],
-    [80, 76],
-    [34, 86],
-    [55, 88],
-    [18, 29],
-    [82, 19],
-  ],
-  "habitat-mantises": [
-    [43, 32],
-    [25, 27],
-    [59, 41],
-    [80, 36],
-    [33, 83],
-    [55, 86],
-    [19, 70],
-    [77, 85],
-  ],
-  "habitat-butterflies": [
-    [32, 18],
-    [47, 22],
-    [23, 48],
-    [72, 43],
-    [33, 68],
-    [55, 87],
-    [80, 59],
-    [17, 81],
-  ],
-  "habitat-dragonflies": [
-    [26, 42],
-    [78, 27],
-    [60, 49],
-    [88, 46],
-    [37, 86],
-    [66, 86],
-    [18, 60],
-    [79, 68],
-  ],
-  "habitat-ladybugs": [
-    [43, 66],
-    [61, 68],
-    [25, 34],
-    [80, 39],
-    [32, 80],
-    [55, 84],
-    [18, 60],
-    [77, 75],
-  ],
+const stationary = /anemone|sand dollar|clam|oyster/i;
+const bottomWater =
+  /corydoras|loach|pleco|flounder|goby|ray|wobbegong|catshark|bamboo shark/i;
+const surfaceWalkers = /sea pig|sea slug|sea cucumber/i;
+const aquaticMotion = (species) => {
+  const { name, category } = species;
+  if (stationary.test(name) || /garden eel/i.test(name)) return "attached";
+  if (/jellyfish/i.test(name)) return "drift";
+  if (/seahorse|sea dragon/i.test(name)) return "hover";
+  if (/urchin|sea star|starfish/i.test(name)) return "graze";
+  if (category === "Turtles") return "paddle";
+  if (
+    category === "Shellfish" ||
+    category === "Amphibians" ||
+    surfaceWalkers.test(name)
+  )
+    return "bottom";
+  if (bottomWater.test(name)) return "low-swim";
+  return "swim";
 };
-const floorResidents =
-  /crab|lobster|shrimp|crayfish|snail|seastar|starfish|urchin|clam|scallop|oyster|sea cucumber|corydoras|loach|frog|lizard|salamander|axolotl|newt|pleco|flounder|goby/i;
-const settledResidents = /(?:anemone|urchin|sand dollar|clam|oyster|star)$/i;
-const floor = [
-  [50, 86],
-  [30, 82],
-  [72, 85],
-  [19, 91],
-  [41, 94],
-  [63, 94],
-  [84, 91],
-  [54, 77],
-];
+const bugMotion = {
+  Spiders: "hop",
+  Mantises: "stalk",
+  Butterflies: "flutter",
+  Ladybugs: "crawl",
+  Dragonflies: "dart",
+};
+const surfaceMotion = new Set([
+  "attached",
+  "bottom",
+  "graze",
+  "hop",
+  "stalk",
+  "crawl",
+  "flutter",
+  "dart",
+]);
+const fly = new Set(["flutter", "dart"]);
+const relativeSize = { attached: 0.76, graze: 0.7, bottom: 0.82, paddle: 0.87 };
+const surfacePace = {
+  // Travel and leg cadence are separate so a mantis can take deliberate steps.
+  hop: { speed: 12, cycles: 1.45 },
+  stalk: { speed: 5, cycles: 0.95 },
+  crawl: { speed: 8, cycles: 1.65 },
+  bottom: { speed: 7, cycles: 1.2 },
+  graze: { speed: 1.6, cycles: 0.36 },
+};
+const tau = 2 * Math.PI;
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
 
-export function habitatPlacement(
-  species,
-  quantity,
-  home = "terrarium",
-  aquatic = false,
-) {
-  return residentLayout(quantity).map((resident, index) => {
-    const settled = aquatic && settledResidents.test(species.name);
-    if (
-      aquatic &&
-      !settled &&
-      !floorResidents.test(species.name) &&
-      !["Shellfish", "Amphibians"].includes(species.category)
-    ) {
-      return {
-        ...resident,
-        placement: "water",
-        motion: /jellyfish/i.test(species.name) ? "drift" : "swim",
-        top: quantity === 1 ? 43 : resident.top + 8,
-      };
+// Advance along the painting at a constant pace, with an attached hold before
+// turns. Hops depart from and land on the same route the spider can walk.
+function surfaceRoute(points, motion, crowded, index) {
+  const steps = [];
+  const { speed, cycles } = surfacePace[motion];
+  const path = [...points, ...points.slice(0, -1).reverse()];
+  let duration = 0;
+  let stride = 0;
+  function add(from, to, kind, seconds) {
+    steps.push({ from, to, kind, start: duration, seconds, stride });
+    duration += seconds;
+    stride = kind === "walk" ? stride + seconds * cycles : 0;
+  }
+  path.slice(1).forEach((to, i) => {
+    const from = path[i];
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const end = i === 0 || i === points.length - 1;
+    const hopping =
+      motion === "hop" &&
+      i % 3 !== 1 &&
+      length < 23 &&
+      Math.abs(to[1] - from[1]) < 9 &&
+      Math.min(from[1], to[1]) >= 26;
+    const wait = end
+      ? 1.35 + index * 0.18
+      : motion === "stalk" && i % 2 === 1
+        ? 0.9
+        : 0;
+    if (wait || hopping) add(from, from, "rest", wait + (hopping ? 0.44 : 0));
+    if (hopping) {
+      add(from, to, "hop", length / 29 + 0.14);
+    } else {
+      add(from, to, "walk", length / speed);
     }
-    const [left, top] = (
-      aquatic ? floor : surfaces[home] || surfaces.terrarium
-    )[index];
-    const category = species.category?.toLowerCase() || "";
-    const motion = aquatic
-      ? settled
-        ? "bottom-rest"
-        : "bottom"
-      : category.includes("butterfl") || category.includes("dragonfl")
-        ? "perch-flight"
-        : category.includes("mantis")
-          ? "perch"
-          : category.includes("ladybug")
-            ? "crawl"
-            : "hop";
-    return { ...resident, left, top, placement: "surface", motion };
   });
+  return { steps, duration, offset: crowded ? index * 2.55 : 0.5 };
+}
+
+function flightRoute(lines, motion, index) {
+  const perches = lines.map((line, i) => line[(index + i) % line.length]);
+  const steps = [];
+  let duration = 0;
+  perches.forEach((from, i) => {
+    const to = perches[(i + 1) % perches.length];
+    const rest = (motion === "dart" ? 2.0 : 1.55) + (i % 2) * 0.62;
+    const seconds = Math.max(
+      0.85,
+      Math.hypot(to[0] - from[0], to[1] - from[1]) /
+        (motion === "dart" ? 33 : 19),
+    );
+    steps.push({
+      from,
+      to: from,
+      kind: "rest",
+      start: duration,
+      seconds: rest,
+    });
+    duration += rest;
+    steps.push({ from, to, kind: "flight", start: duration, seconds });
+    duration += seconds;
+  });
+  return { steps, duration, offset: index * 3.8 + 0.35 };
+}
+
+export function habitatPlacement(species, quantity, home, aquatic = false) {
+  const motion = aquatic
+    ? aquaticMotion(species)
+    : bugMotion[species.category] || "hop";
+  const surfaces = aquatic
+    ? aquariumSurfaces
+    : habitatSurfaces[home] || habitatSurfaces.terrarium;
+  const group = residentLayout(quantity);
+  return group.map((resident, index) => {
+    // Different tracks and an offset on reused tracks spread larger groups out.
+    const trackOffset =
+      motion === "attached" && /anemone/i.test(species.name) ? 2 : 0;
+    const track = surfaces[(index + trackOffset) % surfaces.length];
+    const route = fly.has(motion)
+      ? flightRoute(surfaces, motion, index)
+      : surfaceMotion.has(motion) && motion !== "attached"
+        ? surfaceRoute(track, motion, group.length > 1, index)
+        : null;
+    const [left, top] = track[1 + Math.floor(index / surfaces.length)];
+    return {
+      ...resident,
+      scale: resident.scale * (relativeSize[motion] || 1),
+      left,
+      top,
+      motion,
+      route,
+      index,
+      count: group.length,
+      placement: surfaceMotion.has(motion) ? "surface" : "water",
+    };
+  });
+}
+
+function sampleSurface(resident, elapsed) {
+  const { route, motion } = resident;
+  if (!route)
+    return { left: resident.left, top: resident.top, stride: elapsed * 0.38 };
+  const phase = (elapsed + route.offset) % route.duration;
+  const index = route.steps.findIndex(
+    ({ start, seconds }) => phase < start + seconds,
+  );
+  const { from, to, kind, start, seconds, stride } = route.steps[index];
+  const following = route.steps[(index + 1) % route.steps.length];
+  const previous = route.steps.at(index - 1);
+  const t = (phase - start) / seconds;
+  const progress = kind === "flight" || kind === "hop" ? ease(t) : t;
+  const grounded = mix(from[1], to[1], progress);
+  const arc = 4 * t * (1 - t);
+  const lift =
+    kind === "flight"
+      ? (motion === "dart" ? 9 : 14) * arc
+      : kind === "hop"
+        ? 5.5 * arc
+        : 0;
+  const dx =
+    kind === "rest"
+      ? t < 0.72
+        ? previous.to[0] - previous.from[0]
+        : following.to[0] - following.from[0]
+      : to[0] - from[0];
+  const dy = to[1] - from[1];
+  const cycles =
+    motion === "dart"
+      ? 3.2
+      : motion === "flutter"
+        ? 2.8
+        : surfacePace[motion].cycles;
+  const liftAboveSurface = Math.min(lift, Math.max(0, grounded - 21));
+  return {
+    left: mix(from[0], to[0], progress),
+    top: grounded - liftAboveSurface,
+    ground: grounded,
+    facing: Math.sign(dx) || 1,
+    tilt: kind === "flight" ? 11 * (2 * t - 1) * arc * Math.sign(dx) : 0,
+    stride:
+      kind === "rest"
+        ? 0
+        : kind === "hop"
+          ? Math.min(0.99, t)
+          : (stride || 0) + t * seconds * cycles,
+    air: kind === "flight",
+    lift: liftAboveSurface,
+    slope: kind === "walk" ? Math.atan2(dy, Math.abs(dx)) * arc : 0,
+  };
+}
+
+function sampleWater(resident, elapsed) {
+  const { motion, index, count } = resident;
+  const spread = count === 1 ? 0 : ((index % 3) - 1) * 9;
+  const setup = {
+    swim: [15, 50, 12, 32],
+    "low-swim": [18, 67, 5, 30],
+    paddle: [19, 45, 18, 29],
+    drift: [21, 45, 24, 12],
+    hover: [23, 53, 16, 20],
+  }[motion];
+  const [period, depth, rise, width] = setup;
+  const phase =
+    tau *
+    (elapsed / (period + index * 0.62) + (count === 1 ? 0.16 : index / count));
+  const velocity = Math.cos(phase);
+  const upright = motion === "drift" || motion === "hover";
+  const lane = motion === "drift" && count > 1 ? spread * 1.8 : 0;
+  const tuck = motion === "low-swim" ? spread * 0.44 : spread;
+  return {
+    left: 50 + Math.sin(phase) * width + lane,
+    top: depth + tuck + Math.cos(phase) * rise,
+    facing: Math.sign(velocity) || 1,
+    profile: upright ? 1 : 0.4 + 0.6 * Math.abs(velocity) ** 0.55,
+    tilt: upright ? 0 : -Math.sin(2 * phase) * 7,
+    stride:
+      elapsed * (motion === "paddle" ? 1 : motion === "drift" ? 0.7 : 1.25) +
+      // A brief glide follows each set of tail strokes. The image keeps
+      // moving forward while the tail slows into a turn.
+      (upright ? 0 : (1 + Math.sin(2 * phase)) * 0.55) +
+      index * 0.19,
+  };
+}
+
+export function sampleHabitatMotion(resident, elapsed) {
+  return resident.placement === "water"
+    ? sampleWater(resident, elapsed)
+    : sampleSurface(resident, elapsed);
 }
