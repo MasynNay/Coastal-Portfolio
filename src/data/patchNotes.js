@@ -2,6 +2,18 @@
 // the preceding production commit, rather than fictional in-game release notes.
 const patchNotes = [
   {
+    version: "1.8.7",
+    date: "December 14, 2026",
+    previousCommit: "5fabed5a9923a7c70d5b3ebfcd89a46a382eab84",
+    comparisonRef: "eacc4b7597cf2288adbcb5e778d12231b639b623",
+    changes: [
+      "Reworked movement in all five terrariums and the aquarium. Spiders climb from branches toward the floor, butterflies and dragonflies land on real perches, and bottom dwellers follow the sand and stone.",
+      "Added foreground depth so residents can pass behind painted leaves and the aquarium arch. Swimmers use more of the tank, alternating tail strokes with short glides.",
+      "Measured contact and facing across 6,008 collectible sprite frames. Pausing holds the exact pose, and the habitat buttons sit beneath the glass on phones.",
+      "Grounded the family’s steps across all 15 appearances. A character who immediately moves again continues from the last footfall instead of jumping backward in the stride.",
+    ],
+  },
+  {
     version: "1.8.6",
     date: "December 8, 2026",
     previousCommit: "58abf30d482ed2e8c483cb545ccce96aa1746a0e",
