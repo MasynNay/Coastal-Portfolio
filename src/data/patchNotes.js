@@ -2,6 +2,17 @@
 // the preceding production commit, rather than fictional in-game release notes.
 const patchNotes = [
   {
+    version: "1.8.8",
+    date: "December 15, 2026",
+    previousCommit: "6b99a1b4bd219cd9556077a9ff3583e2ff54aa01",
+    comparisonRef: "74ce7339f04acb338f70e8ed4948cc4db070c85d",
+    changes: [
+      "Added new walking and running frames to all 15 looks in eight directions. Each walk and run has 48 frames per direction, with 60 in Masyn’s hoodie run. Travel speed stays the same.",
+      "Watch spiders reach and plant their feet as they climb. Mantises take measured steps, ladybugs scuttle, and flying insects fold their wings between perches.",
+      "Fish now flex their tails, move their fins and bank through 13 turning poses. Turtles paddle and jellyfish pulse. The habitat viewer builds each animal’s animation when you open its home.",
+    ],
+  },
+  {
     version: "1.8.7",
     date: "December 14, 2026",
     previousCommit: "5fabed5a9923a7c70d5b3ebfcd89a46a382eab84",
