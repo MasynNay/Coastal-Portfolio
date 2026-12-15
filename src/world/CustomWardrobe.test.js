@@ -59,14 +59,16 @@ test("saved clothing slots remain separate, and the same look resolves for every
 });
 
 test("wardrobe recoloring preserves transparent margins, face pixels and authored frame anchors", () => {
-  const pixels = new Uint8ClampedArray(128 * 144 * 4);
-  const put = (x, y, rgba) => pixels.set(rgba, (y * 128 + x) * 4);
+  const { cw, ch, anchors } = artwork.masyn;
+  const center = anchors[0];
+  const pixels = new Uint8ClampedArray(cw * ch * 4);
+  const put = (x, y, rgba) => pixels.set(rgba, (y * cw + x) * 4);
   const get = (x, y) =>
-    Array.from(pixels.slice((y * 128 + x) * 4, (y * 128 + x) * 4 + 4));
-  put(64, 55, [225, 151, 94, 255]); // face
-  put(64, 78, [24, 94, 67, 255]); // hoodie
-  put(64, 105, [44, 65, 87, 255]); // trousers
-  put(65, 106, [0, 0, 0, 0]); // transparent region
+    Array.from(pixels.slice((y * cw + x) * 4, (y * cw + x) * 4 + 4));
+  put(center, 55, [225, 151, 94, 255]); // face
+  put(center, 78, [24, 94, 67, 255]); // hoodie
+  put(center, 105, [44, 65, 87, 255]); // trousers
+  put(center + 1, 106, [0, 0, 0, 0]); // transparent region
   const context = {
     drawImage: jest.fn(),
     getImageData: () => ({ data: pixels }),
@@ -84,12 +86,12 @@ test("wardrobe recoloring preserves transparent margins, face pixels and authore
       0,
     );
     expect(result).not.toBeNull();
-    expect(get(64, 55)).toEqual([225, 151, 94, 255]);
-    expect(get(64, 78)).not.toEqual([24, 94, 67, 255]);
-    expect(get(64, 105)).not.toEqual([44, 65, 87, 255]);
-    expect(get(65, 106)).toEqual([0, 0, 0, 0]);
+    expect(get(center, 55)).toEqual([225, 151, 94, 255]);
+    expect(get(center, 78)).not.toEqual([24, 94, 67, 255]);
+    expect(get(center, 105)).not.toEqual([44, 65, 87, 255]);
+    expect(get(center + 1, 106)).toEqual([0, 0, 0, 0]);
     expect(result.sheet.fixedFrame).toEqual({ row: 0, column: 0, flip: true });
-    expect(result.sheet.anchors[0]).toBe(64);
+    expect(result.sheet.anchors[0]).toBe(center);
     expect(result.sheet.baselines[0]).toBe(artwork.masyn.baselines[0]);
   } finally {
     getContext.mockRestore();

@@ -54,7 +54,7 @@ export function spriteFrame(sheet, direction, moving, time) {
   const columns = sheet.columns || 4;
   const cycle = sheet.cycleFrames || columns;
   const column = moving
-    ? Math.floor(time / (sheet.frameMs || 90)) % cycle
+    ? Math.floor(time / (sheet.frameMs || 90) + 1e-8) % cycle
     : sheet.idleFrame || 0;
   if (sheet.sequence?.length) {
     const frame =

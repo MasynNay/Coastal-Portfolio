@@ -162,6 +162,17 @@ function sampleSurface(resident, elapsed) {
   const previous = route.steps.at(index - 1);
   const t = (phase - start) / seconds;
   const progress = kind === "flight" || kind === "hop" ? ease(t) : t;
+  // Keep the feet in contact through bends. A ramp takes its tangent
+  // from the adjoining segments instead of rocking flat at each waypoint.
+  const tangent = (step) =>
+    Math.atan2(
+      step.to[1] - step.from[1],
+      Math.abs(step.to[0] - step.from[0]) * 1.65,
+    );
+  const segment = route.steps[index];
+  const slope = tangent(segment);
+  const entry = previous.kind === "walk" ? (slope + tangent(previous)) / 2 : 0;
+  const exit = following.kind === "walk" ? (slope + tangent(following)) / 2 : 0;
   const grounded = mix(from[1], to[1], progress);
   const arc = 4 * t * (1 - t);
   const lift =
@@ -176,7 +187,7 @@ function sampleSurface(resident, elapsed) {
         ? previous.to[0] - previous.from[0]
         : following.to[0] - following.from[0]
       : to[0] - from[0];
-  const dy = to[1] - from[1];
+
   const cycles =
     motion === "dart"
       ? 3.2
@@ -198,7 +209,14 @@ function sampleSurface(resident, elapsed) {
           : (stride || 0) + t * seconds * cycles,
     air: kind === "flight",
     lift: liftAboveSurface,
-    slope: kind === "walk" ? Math.atan2(dy, Math.abs(dx)) * arc : 0,
+    slope:
+      kind === "walk"
+        ? mix(
+            mix(entry, slope, ease(Math.min(1, t * 4))),
+            exit,
+            ease(Math.max(0, 4 * t - 3)),
+          )
+        : 0,
   };
 }
 
@@ -224,6 +242,7 @@ function sampleWater(resident, elapsed) {
     left: 50 + Math.sin(phase) * width + lane,
     top: depth + tuck + Math.cos(phase) * rise,
     facing: Math.sign(velocity) || 1,
+    turn: upright ? 0 : Math.max(0, 1 - Math.abs(velocity) / 0.23),
     profile: upright ? 1 : 0.4 + 0.6 * Math.abs(velocity) ** 0.55,
     tilt: upright ? 0 : -Math.sin(2 * phase) * 7,
     stride:

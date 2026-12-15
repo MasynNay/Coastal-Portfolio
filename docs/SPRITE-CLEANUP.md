@@ -6,7 +6,7 @@
 
 All fifteen published appearances have separate walking and running cycles in eight directions, plus a reserved idle frame. `BuildPeople.py` publishes a 128 × 144 canvas, 96-pixel body scale and a common origin. Five source views provide south, southwest, west, northwest and north. Opposite views are reflected from the same poses. Incomplete twelve-pose walks have separate complete sixteen-pose sources. The importer rejects missing cells.
 
-After the normal run export, `python3 scripts/BuildHoodieRun.py` restores Masyn's reviewed hoodie stride from the original full-body art. The 48 timing samples hold twelve ordered drawings per direction and carry per-sample foot-contact baselines. `python3 scripts/AlignRunPhases.py` then measures the costume phase offsets against that stride.
+After the normal run export, `python3 scripts/BuildHoodieRun.py` restores Masyn's reviewed hoodie stride from the original full-body art. Run `python3 scripts/BakeStrides.py` to build 48 walking and running poses per direction, or 60 for the hoodie run. The baker registers the head separately, samples one silhouette per cell and removes transparent side margins. Then use `python3 scripts/AlignRunPhases.py` to match the costume origins to that stride.
 
 Run `python3 scripts/MeasureGaitContacts.py` after the finished atlases are in place. It measures the planted sole and compares poses against the same direction's standing drawing. Those measurements keep the sprite grounded during play and give the renderer a short, believable last step.
 
@@ -43,3 +43,7 @@ Run `python3 scripts/MeasureHabitatFrames.py` after updating the inspection atla
 `VerifySprites.py` checks actual PNG dimensions, usable frames, alpha, palettes, margins, origins and distinct movement poses. `VerifyDirections.py` checks every canonical left/right reflection, including activities. These checks cannot judge anatomy or artistic quality; inspect the published sheets and workshop too. `PreviewPeople.py` produces the review sheets and animated family preview in `docs/`.
 
 Only small published atlases are served. Original working art stays outside `public/`. The scene image cache retains at most 192 MiB of recently used decoded images, apart from a single oversized requested image; it releases resolved loading promises as well. The renderer keeps no second permanent reference to native atlases and can reload evicted costumes. Only converted legacy previews have an additional cache, bounded to 24 entries. Costume changes share appearance lookups across walking, riding and fishing.
+
+## Habitat movement
+
+`ResidentFrames.js` builds a native-resolution strip when a habitat opens. Each 24-cell loop follows the visible body bounds. Swimmers and turtles have 13 additional turning cells. Per-cell contact measurements attach the feet to the paths in `HabitatSurfaces.js`. The last three strips are cached. The original atlas remains visible during loading and is used as the fallback.

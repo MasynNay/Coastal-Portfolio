@@ -77,7 +77,7 @@ for name, sheet in sheets.items():
             or name.removesuffix("-run") in looks
             and name.endswith("-run")
         ):
-            assert len(poses) >= 10, (name, row, "too few distinct drawn stride poses")
+            assert len(poses) >= 32, (name, row, "too few distinct drawn stride poses")
     if sheet.get("action") == "run":
         assert rows == 8, (name, "missing run directions")
         base = sheets[name.removesuffix("-run")]
@@ -90,7 +90,7 @@ for look in looks:
         sheet = sheets[look + suffix]
         assert (
             sheet.get("drawn")
-            and sheet["cycleFrames"] == (48 if sheet.get("footfallProfile") else 32)
+            and sheet["cycleFrames"] == (60 if sheet.get("footfallProfile") else 48)
             and sheet["rows"] == 8
         ), (look + suffix, "incomplete complete-body redraw")
         assert 0 < sheet["cw"] <= 128, (look + suffix, "invalid cell width")

@@ -1080,3 +1080,14 @@
 .habitat-surface > :is(.spider-habitat, .aquarium-tank) {
   grid-column: 1 / -1;
 }
+
+/* The original strip sets the aspect ratio and stays visible through decode.
+   Only the open habitat builds the high-frame-rate resident sheet. */
+.habitat-resident .resident-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

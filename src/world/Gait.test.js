@@ -20,7 +20,7 @@ test("the hoodie sprite has two short aerial arcs registered to its own contact 
   const perDrawing = run.keyFrameStep;
   expect(run.footfallProfile).toBe(true);
   expect(run.baselines).toHaveLength(run.rows * run.columns);
-  for (const firstAirborneSample of [20, 44]) {
+  for (const firstAirborneSample of [24, 54]) {
     expect(offsets[firstAirborneSample + 1]).toBeGreaterThan(
       offsets[firstAirborneSample],
     );
@@ -120,8 +120,8 @@ test("every outfit keeps the same leading foot when switching between walk/run o
       run = sheets[asset + "-run"];
     expect(walk.frameMs * walk.cycleFrames).toBe(timing.walkCycleMs);
     expect(run.frameMs * run.cycleFrames).toBe(timing.runCycleMs);
-    expect(walk.cycleFrames).toBe(32);
-    expect(run.cycleFrames).toBeGreaterThanOrEqual(32);
+    expect(walk.cycleFrames).toBe(48);
+    expect(run.cycleFrames).toBe(asset === "masyn" ? 60 : 48);
     for (let phase = 0; phase < walk.cycleFrames; phase++) {
       const clock = ((phase + 0.25) / walk.cycleFrames) * walkCycleMs;
       for (let direction = 0; direction < 8; direction++) {
