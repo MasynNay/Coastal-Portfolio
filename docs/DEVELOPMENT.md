@@ -18,7 +18,8 @@ Open the address printed by the development server, then visit `/design/glass` f
 | `/projects/mixstream`                    | MixStream demo                |
 | `/projects/typeninja`                    | TypeNinja typing game         |
 | `/projects/semisnitch`                   | SemiSnitch demo               |
-| `/React-Portfolio/` archive, `/resume`                           | Original portfolio and resume |
+| `/resume`                                | Current interactive résumé and one-page PDF |
+| `/React-Portfolio/`                      | Archived demo with a link to the current résumé |
 | `/design/polished`, `/design/expressive` | Earlier design studies        |
 
 The project demos adapt the original projects to this portfolio. They are not production backends: some use local sample data. See the notices inside each demo for its limits. TypeNinja's original MIT notice is in [docs/licenses/TypeNinja.txt](licenses/TypeNinja.txt).
@@ -48,6 +49,8 @@ The welcome screen waits for **Let's explore** on every visit. Help in Game Mode
 Game Mode is a visual experience; it is not a screen-reader equivalent of the portfolio. The regular website presents the same professional content in standard HTML.
 
 ## Where to edit things
+
+See the [portfolio roadmap](ROADMAP.md) for upcoming improvements and acceptance checks. Employment history and supporting skill examples live in `src/data/resume.js`. The shared `useCareer` hook keeps open views current. When the timeline changes, update the one-page download in `public/Masyn_Nay_Professional_Resume.pdf` and the description in `public/index.html` together.
 
 | Location                      | Responsibility                                                                                               |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -102,7 +105,7 @@ Automated checks verify behavior and build output, but do not replace visual pla
 
 ## Preserved original portfolio
 
-The generated `public/React-Portfolio/` demo is isolated from the new site's components and artwork. It comes from original commit `78f927db488071bb42ab2b05ff914381387e59a3` in `MasynNay/React-Portfolio`. Hosting changes are limited to the base path, archive-local home links, removal of the old custom-domain file, and a GitHub Pages fallback. The original screenshots and logos remain intact.
+The generated `public/React-Portfolio/` demo is isolated from the new site's components and artwork. It comes from original commit `78f927db488071bb42ab2b05ff914381387e59a3` in `MasynNay/React-Portfolio`. Hosting changes are limited to the base path, archive-local home links, removal of the old custom-domain file, a GitHub Pages fallback, and an archive notice linking to the current résumé. The archived pages ask search engines to skip indexing the old profile. The original screenshots and logos remain intact.
 
 To rebuild it from a separate checkout of the original repository:
 

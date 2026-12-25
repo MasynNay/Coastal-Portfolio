@@ -6,6 +6,6 @@ export const links = {
   linkedin: "https://www.linkedin.com/in/masyn-nay-290225201/",
   instagram: "https://www.instagram.com/masynnay/",
   repository: "https://github.com/MasynNay/Coastal-Portfolio",
-  originalPortfolio: "https://masynnay.github.io/React-Portfolio/",
+  originalPortfolio: "/React-Portfolio/",
   firstPortfolio: "https://masynnay.github.io/Reactive-Portfolio/",
 };

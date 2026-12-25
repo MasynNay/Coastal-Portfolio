@@ -1,3 +1,4 @@
+import useCareer from "../hooks/useCareer";
 import { profile, achievements } from "../data/resume";
 import { skills, projects } from "../designs/content";
 import { Contact } from "../components/Contact";
@@ -5,11 +6,12 @@ import ResumePage from "../pages/ResumePage";
 import SpritePose from "./SpritePose";
 
 export default function RoomContent({ id, onHunt, huntActive = false }) {
+  const career = useCareer();
   // These imports are the same sources used by the normal portfolio: updates appear in both modes.
   if (id === "home")
     return (
       <>
-        <p className="world-lead">{profile.introduction}</p>
+        <p className="world-lead">{career.introduction}</p>
         <p>{profile.interestsIntroduction}</p>
         <h3>A few things I’ve built</h3>
         {achievements.map((a) => (

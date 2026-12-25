@@ -5,18 +5,21 @@ import { Container, Row, Col } from "react-bootstrap";
 import legacyHeroImage from "../assets/images/legacy-hero.svg";
 import "animate.css";
 import TrackVisibility from "react-on-screen";
+import useCareer from "../hooks/useCareer";
 import { profile } from "../data/resume";
 
-const roles = [
-  "Masyn Nay",
-  "A Systems Administrator",
-  "An IT Professional",
+const roles = (title) => [
+  profile.name,
+  title,
   "A Web Developer",
   "A Graphic Designer",
 ];
 
 export const Banner = ({ glass = false }) => {
+  const career = useCareer();
+  const titles = roles(career.rotatingTitle);
   const [roleIndex, setRoleIndex] = useState(0);
+  const fullText = titles[roleIndex];
   const [isDeleting, setIsDeleting] = useState(false);
   const [text, setText] = useState("Masyn Nay");
   const [reducedMotion, setReducedMotion] = useState(
@@ -32,20 +35,20 @@ export const Banner = ({ glass = false }) => {
 
   useEffect(() => {
     if (reducedMotion) return;
-    const fullText = roles[roleIndex];
+    const count = titles.length;
     const delay = isDeleting ? 45 : text === fullText ? 2000 : 105;
     const ticker = setTimeout(() => {
       if (!isDeleting && text === fullText) {
         setIsDeleting(true);
       } else if (isDeleting && text === "") {
         setIsDeleting(false);
-        setRoleIndex((index) => (index + 1) % roles.length);
+        setRoleIndex((index) => (index + 1) % count);
       } else {
         setText(fullText.slice(0, text.length + (isDeleting ? -1 : 1)));
       }
     }, delay);
     return () => clearTimeout(ticker);
-  }, [text, isDeleting, roleIndex, reducedMotion]);
+  }, [text, isDeleting, fullText, titles.length, reducedMotion]);
 
   return (
     <section className="banner" id="home">
@@ -69,7 +72,7 @@ export const Banner = ({ glass = false }) => {
                     <span
                       className="txt-rotate"
                       dataperiod="1000"
-                      data-rotate={JSON.stringify(roles)}
+                      data-rotate={JSON.stringify(titles)}
                     >
                       <span className="wrap">
                         {reducedMotion ? "Masyn Nay" : text}
@@ -77,7 +80,7 @@ export const Banner = ({ glass = false }) => {
                     </span>
                   </h1>
                   <p>
-                    {profile.introduction}
+                    {career.introduction}
                     <br></br>
                     <br></br>
                     I graduated from the University of Utah full-stack coding

@@ -44,9 +44,22 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 25px;
+  gap: 12px 22px;
+  align-items: center;
   margin-top: 18px;
   font-size: 12px;
+}
+.resume .resume-profile-links .resume-download {
+  border-radius: 999px;
+  padding: 12px 18px;
+  border: 1px solid #b3e7de66;
+  background: #b3e7de12;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.resume .resume-profile-links .resume-download:hover {
+  background: #b3e7de30;
 }
 .resume .resume-section {
   margin-top: 35px;
@@ -72,23 +85,58 @@
   color: #b8c3cc;
   margin: 0;
 }
-.resume .resume-skill-list {
+.resume .resume-section .resume-skill-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0;
+  margin: 14px 0;
   padding: 0;
   list-style: none;
 }
 .resume .resume-skill-list li {
-  border: 1px solid #c4d8e126;
-  background: #c4d8e108;
-  padding: 7px 11px;
-  border-radius: 9px;
-  font-size: 12px;
-  line-height: 1.5;
+  padding: 0;
   margin: 0;
-  color: #c0d0d8;
+  border-radius: 9px;
+}
+.resume .resume-skill-list button {
+  display: block;
+  border: 1px solid #c4d8e140;
+  background: #c4d8e10a;
+  border-radius: 9px;
+  color: #d5e0e4;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.resume .resume-skill-list button:hover {
+  border-color: #b3e7de;
+}
+.resume .resume-skill-list button[aria-pressed="true"] {
+  background: #c6ebe4;
+  color: #152225;
+}
+.resume .resume-skill-list button:focus-visible,
+.resume .resume-download:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.resume .resume-evidence {
+  margin: 16px 0;
+  padding: 16px 20px;
+  background: #b3e7de0a;
+  border-left: 3px solid #b3e7de;
+  border-radius: 0 12px 12px 0;
+}
+.resume .resume-evidence h3 {
+  font-size: 16px;
+}
+.resume .resume-evidence p + p {
+  margin-top: 10px;
+}
+.resume .resume-section .resume-additional {
+  font-size: 13px;
 }
 .resume .experience-entry {
   margin: 0 0 28px;

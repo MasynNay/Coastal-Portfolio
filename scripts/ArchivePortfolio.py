@@ -69,6 +69,23 @@ if out.exists():
     shutil.rmtree(out)
 shutil.copytree(STAGE / "build", out)
 (out / ".nojekyll").touch()
+# Keep the archived bundle intact and steer readers to the current employment record.
+archive_page = out / "index.html"
+notice = (
+    '<a href="https://masynnay.com/resume" style="position:fixed;z-index:9999;'
+    'bottom:max(12px,env(safe-area-inset-bottom));right:12px;padding:12px 16px;'
+    'border:1px solid #92bfb9;border-radius:24px;background:#112324;color:white;'
+    'font:600 13px/1.4 system-ui;text-decoration:underline">'
+    "Archived demo · View current résumé ↗</a>"
+)
+archive_page.write_text(
+    archive_page.read_text()
+    .replace("<body>", "<body>" + notice)
+    .replace(
+        "<title>Masyn Nay's Portfolio</title>",
+        '<meta name="robots" content="noindex"/><title>Masyn Nay’s archived portfolio demo</title>',
+    )
+)
 # GitHub Pages can reopen an old SPA route without redirecting to the live domain.
 shutil.copyfile(out / "index.html", out / "404.html")
 (out / "archive.json").write_text(

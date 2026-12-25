@@ -30,6 +30,7 @@ import { Projects } from "../components/Projects";
 import { Contact } from "../components/Contact";
 import ResumePage from "../pages/ResumePage";
 import { skills } from "./content";
+import useCareer from "../hooks/useCareer";
 import { profile } from "../data/resume";
 import MacAppearance, {
   appearanceStyle,
@@ -59,6 +60,7 @@ const apps = [
 ];
 
 export function DesktopPortfolio() {
+  const career = useCareer();
   const [windows, setWindows] = useState([]);
   const [active, setActive] = useState("");
   const [aboutMac, setAboutMac] = useState(false);
@@ -304,8 +306,8 @@ export function DesktopPortfolio() {
                         A HUMAN BEHIND THE SCREEN
                       </span>
                       <h1>Masyn Nay</h1>
-                      <p className="desktop-about-role">{profile.headline}</p>
-                      <p>{profile.introduction}</p>
+                      <p className="desktop-about-role">{career.headline}</p>
+                      <p>{career.introduction}</p>
                       <p>{profile.interestsIntroduction}</p>
                       <div className="desktop-about-actions">
                         <button onClick={() => openApp("projects")}>

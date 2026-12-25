@@ -8,6 +8,7 @@ import { Contact } from "../components/Contact";
 import fishVideo from "../assets/images/vendetta-pokemon.mp4";
 import { projects, skills } from "./content";
 import "./designs.css";
+import useCareer from "../hooks/useCareer";
 import { profile } from "../data/resume";
 import ProjectPreview from "../components/ProjectPreview";
 
@@ -22,6 +23,7 @@ const hasProjectArtwork = (project) =>
   Boolean(project.imgUrl);
 
 export function DesignPortfolio({ expressive }) {
+  const career = useCareer();
   const [filter, setFilter] = useState("All");
   const [menuOpen, setMenuOpen] = useState(false);
   const name = expressive ? "Expressive" : "Polished";
@@ -98,7 +100,7 @@ export function DesignPortfolio({ expressive }) {
               <br />
               <em>common thread.</em>
             </h2>
-            <p>{profile.introduction}</p>
+            <p>{career.introduction}</p>
             <p>
               Outside of work, you’ll find me spending time with family,
               building computers, playing video games, snowboarding, or catching
@@ -321,7 +323,7 @@ function PolishedHero() {
     <section id="home" className="design-hero">
       <div className="design-hero-copy">
         <p className="design-eyebrow">
-          <span /> IT PROFESSIONAL / DEVELOPER / DESIGNER
+          <span /> HEALTHCARE IT / DEVELOPER / DESIGNER
         </p>
         <h1>
           Technical mind.
@@ -388,7 +390,7 @@ function ExpressiveHero() {
             ✳
           </span>
           <p>
-            IT professional. Web developer. Designer.
+            Healthcare IT. Web development. Design.
             <br />A curious mind with a hands-on approach.
           </p>
         </div>

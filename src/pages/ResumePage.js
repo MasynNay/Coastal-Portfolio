@@ -1,30 +1,76 @@
 // One semantic resume view serves the website, Mac window and game room.
 // Professional facts and contact details come from shared data files.
+import { useState } from "react";
+import useCareer from "../hooks/useCareer";
 import { links } from "../data/links";
 import { Container } from "react-bootstrap";
 import {
   profile,
-  experience,
+  skillExamples,
   education,
   achievements,
   interests,
 } from "../data/resume";
 import "../ResumePage.css";
 
+function SkillExamples() {
+  const [selected, setSelected] = useState(null);
+  const examples = skillExamples.get(selected);
+  return (
+    <section className="resume-section" aria-labelledby="resume-skills-title">
+      <h2 id="resume-skills-title">Core Skills</h2>
+      <p>Choose a skill to see where I used it.</p>
+      <ul className="resume-skill-list">
+        {Array.from(skillExamples.keys(), (skill) => (
+          <li key={skill}>
+            <button
+              type="button"
+              aria-pressed={skill === selected}
+              aria-controls="resume-examples"
+              onClick={() => setSelected(selected === skill ? null : skill)}
+            >
+              {skill}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div id="resume-examples" aria-live="polite" aria-atomic="true">
+        {examples && (
+          <div className="resume-evidence">
+            <h3>{selected} in practice</h3>
+            {examples.map(({ employer, text }) => (
+              <p key={text}>
+                <strong>{employer}</strong> — {text}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="resume-additional">
+        Other tools and skills include {profile.additionalSkills}.
+      </p>
+    </section>
+  );
+}
+
 export default function ResumePage() {
+  const { headline, experience } = useCareer();
   return (
     <section className="resume" id="resume" aria-label="Masyn Nay resume">
       <Container>
         <header className="header-section mb-4">
-          <span className="resume-edition">RESUME / 2026</span>
+          <span className="resume-edition">PROFESSIONAL RÉSUMÉ</span>
           <h1>{profile.name}</h1>
-          <p className="resume-headline">{profile.headline}</p>
+          <p className="resume-headline">{headline}</p>
           <p className="resume-contact-line">
             <span>{profile.location}</span>
             <a href="tel:+18019413063">{profile.phone}</a>
             <a href={`mailto:${profile.email}`}>{profile.email}</a>
           </p>
           <div className="resume-profile-links">
+            <a className="resume-download" href={profile.pdf} download>
+              Download résumé (PDF)
+            </a>
             <a href={links.website}>Website ↗</a>
             <a href={links.github}>GitHub ↗</a>
             <a href={links.linkedin}>LinkedIn ↗</a>
@@ -37,17 +83,7 @@ export default function ResumePage() {
           <h2 id="resume-summary-title">Summary</h2>
           <p>{profile.summary}</p>
         </section>
-        <section
-          className="resume-section"
-          aria-labelledby="resume-skills-title"
-        >
-          <h2 id="resume-skills-title">Core Skills</h2>
-          <ul className="resume-skill-list">
-            {profile.coreSkills.map((skill) => (
-              <li key={skill}>{skill}</li>
-            ))}
-          </ul>
-        </section>
+        <SkillExamples />
         <section
           className="resume-section"
           aria-labelledby="resume-experience-title"
@@ -61,15 +97,17 @@ export default function ResumePage() {
                   <p className="resume-job-title">{job.title}</p>
                 </div>
                 <div className="resume-job-meta">
-                  <p>{job.location}</p>
+                  {job.location && <p>{job.location}</p>}
                   <p>{job.dates}</p>
                 </div>
               </div>
-              <ul>
-                {job.bullets.map((bullet) => (
-                  <li key={bullet}>{bullet}</li>
-                ))}
-              </ul>
+              {job.bullets.length > 0 && (
+                <ul>
+                  {job.bullets.map(({ text }) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              )}
             </article>
           ))}
         </section>
