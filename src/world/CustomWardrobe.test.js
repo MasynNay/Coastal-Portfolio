@@ -1,19 +1,28 @@
 import {
   cleanWardrobes,
   cleanLook,
+  cleanOutfitSlots,
   customLookForAsset,
+  deleteOutfitSlot,
   defaultLook,
   familyIds,
   presetLook,
+  readOutfitSlots,
   readWardrobes,
+  saveOutfitSlots,
   saveWardrobes,
   themes,
+  upsertOutfitSlot,
+  outfitSlotsKey,
   wardrobeKey,
 } from "./CustomWardrobe";
 import { styledSpriteFrame } from "./WardrobePainter";
 import { artwork } from "./art";
 
-beforeEach(() => localStorage.removeItem(wardrobeKey));
+beforeEach(() => {
+  localStorage.removeItem(wardrobeKey);
+  localStorage.removeItem(outfitSlotsKey);
+});
 
 test("themes are available for each character without assigning another person's costume", () => {
   for (const character of familyIds) {
@@ -56,6 +65,45 @@ test("saved clothing slots remain separate, and the same look resolves for every
     }),
   ).toBeNull();
   expect(cleanWardrobes({ unknown: { top: "martial" } })).toEqual({});
+});
+
+test("outfit designer sanitizes custom fields and keeps named slots bounded", () => {
+  const look = cleanLook("ezra", {
+    ...defaultLook,
+    topStyle: "jacket",
+    bottomStyle: "utility",
+    pattern: "checker",
+    customTopColor: "#12ABef",
+    customBottomColor: "not-a-color",
+    accentColor: "#12345678",
+  });
+  expect(look).toMatchObject({
+    topStyle: "jacket",
+    bottomStyle: "utility",
+    pattern: "checker",
+    customTopColor: "#12abef",
+    customBottomColor: null,
+    accentColor: "#c7a14f",
+  });
+  const cleaned = cleanOutfitSlots({
+    ezra: [
+      { id: "okay", name: "  A   very   long   name  ", look },
+      { id: "bad id!", name: "ignored", look },
+      ...Array.from({ length: 12 }, (_, index) => ({
+        id: `extra-${index}`,
+        look,
+      })),
+    ],
+    unknown: [{ look }],
+  });
+  expect(cleaned.ezra).toHaveLength(8);
+  expect(cleaned.ezra[0].name).toBe("A very long name");
+  const saved = upsertOutfitSlot("ezra", "  My   Jacket  ", look);
+  expect(saved.ezra[0].name).toBe("My Jacket");
+  expect(readOutfitSlots()).toEqual(saved);
+  const removed = deleteOutfitSlot("ezra", saved.ezra[0].id);
+  expect(removed.ezra).toEqual([]);
+  expect(saveOutfitSlots({ unknown: [{ look }] })).toEqual({});
 });
 
 test("wardrobe recoloring preserves transparent margins, face pixels and authored frame anchors", () => {

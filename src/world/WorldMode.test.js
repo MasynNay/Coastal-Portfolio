@@ -321,6 +321,14 @@ test("wizard wardrobe equips a theme on the selected character through the dialo
     expect(game.setCustomLook).toHaveBeenCalledWith(
       expect.objectContaining({ top: "hunter", bottom: "sand", enabled: true }),
     );
+    act(() =>
+      [...dialog.querySelectorAll("button")]
+        .find((b) => b.textContent === "Save Look")
+        .click(),
+    );
+    const saved = JSON.parse(localStorage.getItem("world-custom-outfit-slots"));
+    expect(saved.ezra).toHaveLength(1);
+    expect(saved.ezra[0].look.top).toBe("hunter");
   } finally {
     context.mockRestore();
   }

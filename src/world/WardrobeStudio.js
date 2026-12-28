@@ -5,15 +5,22 @@ import { characterAsset } from "./Wardrobe";
 import {
   accessories,
   baseOptions,
+  bottomStyles,
   bottoms,
   cleanLook,
+  deleteOutfitSlot,
   hairColors,
   hairstyles,
   hats,
+  patterns,
   presetLook,
+  randomLook,
+  readOutfitSlots,
   stylesFor,
   themes,
+  topStyles,
   tops,
+  upsertOutfitSlot,
 } from "./CustomWardrobe";
 import { characters } from "./config";
 import "./WardrobeStudio.css";
@@ -99,7 +106,16 @@ export default function WardrobeStudio({
   const [direction, setDirection] = useState(0);
   const [action, setAction] = useState("walk");
   const [note, setNote] = useState("");
+  const [slotName, setSlotName] = useState("My Outfit");
+  const [editingSlot, setEditingSlot] = useState(null);
+  const [slots, setSlots] = useState(() => readOutfitSlots()[character] || []);
   const person = characters.find((entry) => entry.id === character);
+  useEffect(() => {
+    setLook(cleanLook(character, saved || { base: outfit }));
+    setSlots(readOutfitSlots()[character] || []);
+    setSlotName("My Outfit");
+    setEditingSlot(null);
+  }, [character, outfit, saved]);
   const edit = (key, value) => {
     setLook((current) =>
       cleanLook(character, { ...current, [key]: value, enabled: true }),
@@ -117,6 +133,18 @@ export default function WardrobeStudio({
       stylesFor(character).map((id) => ({ id, name: hairstyles[id] })),
     ],
     ["hairColor", "Hair color", choices(hairColors)],
+    ["topStyle", "Top silhouette", choices(topStyles)],
+    ["bottomStyle", "Bottom silhouette", choices(bottomStyles)],
+    ["pattern", "Pattern", choices(patterns)],
+  ];
+  const colorFields = [
+    ["customTopColor", "Top color", tops[look.top]?.color || "#5b7770"],
+    [
+      "customBottomColor",
+      "Bottom color",
+      bottoms[look.bottom]?.color || "#536070",
+    ],
+    ["accentColor", "Trim color", "#c7a14f"],
   ];
   return (
     <div className="wardrobe-studio">
@@ -209,6 +237,28 @@ export default function WardrobeStudio({
             ))}
           </div>
           <h3>Make It Your Own</h3>
+          <div className="wardrobe-designer-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setLook(randomLook(character));
+                setEditingSlot(null);
+                setNote("A new design was generated.");
+              }}
+            >
+              Randomize Design
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLook(cleanLook(character, { base: outfit }));
+                setEditingSlot(null);
+                setNote("Design reset to the character's original look.");
+              }}
+            >
+              Reset Design
+            </button>
+          </div>
           <label className="wardrobe-base">
             Illustrated outfit
             <select
@@ -250,11 +300,102 @@ export default function WardrobeStudio({
               </label>
             ))}
           </div>
+          <div className="wardrobe-colors" aria-label="Custom color palette">
+            {colorFields.map(([key, label, fallback]) => (
+              <label key={key}>
+                {label}
+                <span className="wardrobe-color-input">
+                  <input
+                    type="color"
+                    value={look[key] || fallback}
+                    onChange={(e) => edit(key, e.target.value)}
+                    aria-label={label}
+                  />
+                  <code>{look[key] || "Auto"}</code>
+                </span>
+              </label>
+            ))}
+          </div>
+          <section className="wardrobe-slots" aria-label="Saved looks">
+            <h3>Saved Looks</h3>
+            <div className="wardrobe-save-row">
+              <input
+                value={slotName}
+                maxLength={32}
+                onChange={(e) => setSlotName(e.target.value)}
+                aria-label="Saved look name"
+                placeholder="Name this look"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const next = upsertOutfitSlot(
+                    character,
+                    slotName,
+                    look,
+                    editingSlot,
+                  );
+                  setSlots(next[character] || []);
+                  setSlotName("My Outfit");
+                  setEditingSlot(null);
+                  setNote("Look saved on this device.");
+                }}
+              >
+                {editingSlot ? "Update Look" : "Save Look"}
+              </button>
+            </div>
+            {slots.length ? (
+              <div className="wardrobe-slot-list">
+                {slots.map((slot) => (
+                  <div className="wardrobe-slot" key={slot.id}>
+                    <span>
+                      <strong>{slot.name}</strong>
+                      <small>
+                        {slot.look.topStyle === "classic"
+                          ? "Custom design"
+                          : topStyles[slot.look.topStyle]?.name}
+                      </small>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLook(cleanLook(character, slot.look));
+                        setSlotName(slot.name);
+                        setEditingSlot(slot.id);
+                        setNote(`Editing ${slot.name}.`);
+                      }}
+                    >
+                      Load
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${slot.name}`}
+                      onClick={() => {
+                        const next = deleteOutfitSlot(character, slot.id);
+                        setSlots(next[character] || []);
+                        if (editingSlot === slot.id) {
+                          setEditingSlot(null);
+                          setSlotName("My Outfit");
+                        }
+                        setNote("Saved look deleted.");
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="wardrobe-empty">
+                Save a design here so it is ready the next time you visit the
+                closet.
+              </p>
+            )}
+          </section>
           <p className="wardrobe-note">
-            Garment finishes keep the cut of the selected illustrated outfit;
-            hats, hair styling details and accessories are separate
-            mix-and-match pieces. Hundreds of combinations without replacing the
-            character's animation.
+            Designs keep the authored character animation while adding editable
+            colors, silhouettes, patterns, hats, hair and accessories. Saved
+            looks stay on this device and are included in island backups.
           </p>
         </section>
       </div>

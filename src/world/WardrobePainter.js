@@ -1,4 +1,11 @@
-import { tops, bottoms, hairColors, wardrobeOwner } from "./CustomWardrobe";
+import {
+  tops,
+  bottoms,
+  hairColors,
+  topStyles,
+  bottomStyles,
+  wardrobeOwner,
+} from "./CustomWardrobe";
 
 // The original illustrated poses remain untouched. A bounded frame cache
 // recolors only opaque garment/hair pixels and paints small costume details
@@ -49,6 +56,114 @@ function oval(ctx, x, y, rx, ry, fill, stroke = "#27242a") {
   ctx.strokeStyle = stroke;
   ctx.lineWidth = 1.2;
   ctx.stroke();
+}
+
+function garmentDetails(ctx, look, anchor, headTop, body, rear = false) {
+  const bottom =
+    look.customBottomColor || bottoms[look.bottom]?.color || "#536070";
+  const accent = look.accentColor || "#c7a14f";
+  const shoulder = headTop + body * 0.34;
+  const waist = headTop + body * 0.61;
+  const hem = headTop + body * 0.91;
+  const width = body * 0.28;
+  const left = anchor - width;
+  const right = anchor + width;
+  ctx.save();
+  ctx.globalAlpha = 0.82;
+  ctx.lineWidth = Math.max(1, body * 0.018);
+  ctx.strokeStyle = accent;
+  ctx.fillStyle = accent;
+  if (look.pattern === "stripe") {
+    for (const offset of [0.43, 0.5, 0.57]) {
+      ctx.beginPath();
+      ctx.moveTo(left, headTop + body * offset);
+      ctx.lineTo(right, headTop + body * offset);
+      ctx.stroke();
+    }
+  } else if (look.pattern === "checker" && !rear) {
+    const size = Math.max(2, body * 0.045);
+    for (let row = 0; row < 2; row++)
+      for (let column = 0; column < 3; column++)
+        if ((row + column) % 2 === 0)
+          ctx.fillRect(
+            left + column * size * 1.8,
+            shoulder + row * size * 1.5,
+            size,
+            size,
+          );
+  } else if (look.pattern === "twoTone") {
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(left, waist, width * 2, body * 0.14);
+  }
+  if (look.topStyle === "hoodie") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.arc(anchor, shoulder + body * 0.02, body * 0.13, Math.PI, 0);
+    ctx.stroke();
+  } else if (look.topStyle === "jacket") {
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(anchor, shoulder);
+    ctx.lineTo(anchor, waist);
+    ctx.stroke();
+    if (!rear) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(
+        anchor - body * 0.025,
+        shoulder + body * 0.1,
+        body * 0.05,
+        body * 0.05,
+      );
+      ctx.fillRect(
+        anchor - body * 0.025,
+        shoulder + body * 0.21,
+        body * 0.05,
+        body * 0.05,
+      );
+    }
+  } else if (look.topStyle === "tunic") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(left * 0.99 + anchor * 0.01, waist);
+    ctx.lineTo(right * 0.99 + anchor * 0.01, waist);
+    ctx.stroke();
+  } else if (look.topStyle === "cropped") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(left, waist - body * 0.04);
+    ctx.lineTo(right, waist - body * 0.04);
+    ctx.stroke();
+  }
+  if (look.bottomStyle === "shorts") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(anchor, waist + body * 0.13);
+    ctx.lineTo(anchor, waist + body * 0.25);
+    ctx.stroke();
+  } else if (look.bottomStyle === "skirt") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(anchor - body * 0.22, hem - body * 0.06);
+    ctx.lineTo(anchor + body * 0.22, hem - body * 0.06);
+    ctx.stroke();
+  } else if (look.bottomStyle === "utility" && !rear) {
+    ctx.fillStyle = bottom;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(
+      anchor - body * 0.24,
+      waist + body * 0.1,
+      body * 0.09,
+      body * 0.08,
+    );
+    ctx.fillRect(
+      anchor + body * 0.15,
+      waist + body * 0.1,
+      body * 0.09,
+      body * 0.08,
+    );
+  }
+  ctx.restore();
 }
 
 function headAccessories(ctx, look, head, body, direction, hairSample) {
@@ -337,15 +452,19 @@ function headAccessories(ctx, look, head, body, direction, hairSample) {
 export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
   if (!look?.enabled || !sheet.cw || !sheet.ch || !sheet.bodyHeight)
     return null;
-  if (
+  const untouched =
     look.top === "original" &&
     look.bottom === "original" &&
     look.hat === "original" &&
     look.accessory === "none" &&
     look.hair === "original" &&
-    look.hairColor === "original"
-  )
-    return null;
+    look.hairColor === "original" &&
+    (!look.topStyle || look.topStyle === "classic") &&
+    (!look.bottomStyle || look.bottomStyle === "original") &&
+    (!look.pattern || look.pattern === "solid") &&
+    !look.customTopColor &&
+    !look.customBottomColor;
+  if (untouched) return null;
   const owner = wardrobeOwner(sheet.id);
   if (!owner) return null;
   const key = [
@@ -392,8 +511,8 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
     );
     const dress = ["mi-shell", "fallyn"].includes(owner);
     const rear = [3, 4, 5].includes(direction);
-    const topColor = rgb(tops[look.top]?.color),
-      bottomColor = rgb(bottoms[look.bottom]?.color);
+    const topColor = rgb(look.customTopColor || tops[look.top]?.color),
+      bottomColor = rgb(look.customBottomColor || bottoms[look.bottom]?.color);
     const hairColor = rgb(hairColors[look.hairColor]?.color);
     let hairCount = 0,
       hairSum = [0, 0, 0];
@@ -438,13 +557,21 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
           !(owner === "fitzgerald" && rel > 0.62);
         if (rel < 0.34 || bareSkin) continue;
         if (rel < 0.61)
-          shadePixel(pixels, i, topColor, tops[look.top]?.detail, y, body);
+          shadePixel(
+            pixels,
+            i,
+            topColor,
+            topStyles[look.topStyle]?.detail || tops[look.top]?.detail,
+            y,
+            body,
+          );
         else if (rel < (dress ? 0.79 : 0.94) && (!mounted || rel < 0.76))
           shadePixel(
             pixels,
             i,
             bottomColor,
-            bottoms[look.bottom]?.detail,
+            bottomStyles[look.bottomStyle]?.detail ||
+              bottoms[look.bottom]?.detail,
             y,
             body,
           );
@@ -462,6 +589,8 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
       frame.flip ? (8 - direction) % 8 : direction,
       hairSample,
     );
+    if (typeof ctx.save === "function")
+      garmentDetails(ctx, look, anchor, headTop, body, rear);
     const styled = {
       image: canvas,
       sheet: {

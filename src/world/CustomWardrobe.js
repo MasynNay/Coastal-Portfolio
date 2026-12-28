@@ -2,6 +2,8 @@ import appearances from "./Appearances.json";
 import { outfits } from "./Wardrobe";
 
 export const wardrobeKey = "world-custom-wardrobe";
+export const outfitSlotsKey = "world-custom-outfit-slots";
+export const maxOutfitSlots = 8;
 export const familyIds = appearances
   .filter((look) => look.default)
   .map((look) => look.character);
@@ -77,6 +79,26 @@ export const hairstyles = {
   clip: "Side Clip",
   ribbon: "Ribbon Tie",
 };
+export const topStyles = {
+  classic: { name: "Classic", detail: "plain" },
+  hoodie: { name: "Hoodie", detail: "panel" },
+  jacket: { name: "Jacket", detail: "trim" },
+  tunic: { name: "Tunic", detail: "stripe" },
+  cropped: { name: "Cropped", detail: "plain" },
+};
+export const bottomStyles = {
+  original: { name: "Classic", detail: "plain" },
+  trousers: { name: "Trousers", detail: "plain" },
+  shorts: { name: "Shorts", detail: "trim" },
+  skirt: { name: "Skirt", detail: "stripe" },
+  utility: { name: "Utility", detail: "panel" },
+};
+export const patterns = {
+  solid: "Solid",
+  stripe: "Stripe",
+  checker: "Checker",
+  twoTone: "Two-tone",
+};
 export const stylesFor = (character) =>
   ["mi-shell", "ezra", "fallyn"].includes(character)
     ? ["original", "swept", "halfUp", "twinBuns", "clip", "ribbon"]
@@ -89,6 +111,12 @@ export const defaultLook = {
   accessory: "none",
   hair: "original",
   hairColor: "original",
+  topStyle: "classic",
+  bottomStyle: "original",
+  pattern: "solid",
+  customTopColor: null,
+  customBottomColor: null,
+  accentColor: "#c7a14f",
   enabled: true,
 };
 export const themes = [
@@ -241,6 +269,16 @@ export function baseOptions(character) {
 }
 const valid = (options, value, fallback) =>
   Object.hasOwn(options, value) ? value : fallback;
+const hex = (value, fallback = null) =>
+  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
+    ? value.toLowerCase()
+    : fallback;
+const slotName = (value) => {
+  const name = String(value || "My Outfit")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (name || "My Outfit").slice(0, 32);
+};
 export function cleanLook(character, value = {}) {
   const look = value && typeof value === "object" ? value : {};
   return {
@@ -253,6 +291,12 @@ export function cleanLook(character, value = {}) {
     accessory: valid(accessories, look.accessory, "none"),
     hair: stylesFor(character).includes(look.hair) ? look.hair : "original",
     hairColor: valid(hairColors, look.hairColor, "original"),
+    topStyle: valid(topStyles, look.topStyle, "classic"),
+    bottomStyle: valid(bottomStyles, look.bottomStyle, "original"),
+    pattern: valid(patterns, look.pattern, "solid"),
+    customTopColor: hex(look.customTopColor),
+    customBottomColor: hex(look.customBottomColor),
+    accentColor: hex(look.accentColor, defaultLook.accentColor),
     enabled: look.enabled !== false,
   };
 }
@@ -277,6 +321,84 @@ export function saveWardrobes(value) {
     localStorage.setItem(wardrobeKey, JSON.stringify(cleaned));
   } catch {}
   return cleaned;
+}
+function cleanSlot(character, slot, index) {
+  if (!slot || typeof slot !== "object") return null;
+  return {
+    id:
+      typeof slot.id === "string" && /^[a-z0-9_-]{1,48}$/i.test(slot.id)
+        ? slot.id
+        : `slot-${index + 1}`,
+    name: slotName(slot.name),
+    look: cleanLook(character, slot.look || slot),
+  };
+}
+export function cleanOutfitSlots(value) {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(
+    familyIds
+      .filter((id) => Array.isArray(value[id]))
+      .map((id) => [
+        id,
+        value[id]
+          .slice(0, maxOutfitSlots)
+          .map((slot, index) => cleanSlot(id, slot, index))
+          .filter(Boolean),
+      ]),
+  );
+}
+export function readOutfitSlots() {
+  try {
+    return cleanOutfitSlots(JSON.parse(localStorage.getItem(outfitSlotsKey)));
+  } catch {
+    return {};
+  }
+}
+export function saveOutfitSlots(value) {
+  const cleaned = cleanOutfitSlots(value);
+  try {
+    localStorage.setItem(outfitSlotsKey, JSON.stringify(cleaned));
+  } catch {}
+  return cleaned;
+}
+export function upsertOutfitSlot(character, name, look, existingId = null) {
+  if (!familyIds.includes(character)) return readOutfitSlots();
+  const all = readOutfitSlots();
+  const slots = Array.isArray(all[character]) ? [...all[character]] : [];
+  const id =
+    existingId && slots.some((slot) => slot.id === existingId)
+      ? existingId
+      : `slot-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const next = { id, name: slotName(name), look: cleanLook(character, look) };
+  const index = slots.findIndex((slot) => slot.id === id);
+  if (index >= 0) slots[index] = next;
+  else slots.unshift(next);
+  return saveOutfitSlots({
+    ...all,
+    [character]: slots.slice(0, maxOutfitSlots),
+  });
+}
+export function deleteOutfitSlot(character, id) {
+  const all = readOutfitSlots();
+  return saveOutfitSlots({
+    ...all,
+    [character]: (all[character] || []).filter((slot) => slot.id !== id),
+  });
+}
+export function randomLook(character) {
+  const pick = (values) => values[Math.floor(Math.random() * values.length)];
+  return cleanLook(character, {
+    ...defaultLook,
+    top: pick(Object.keys(tops).filter((id) => id !== "original")),
+    bottom: pick(Object.keys(bottoms).filter((id) => id !== "original")),
+    hat: pick(Object.keys(hats)),
+    accessory: pick(Object.keys(accessories)),
+    hair: pick(stylesFor(character)),
+    hairColor: pick(Object.keys(hairColors)),
+    topStyle: pick(Object.keys(topStyles)),
+    bottomStyle: pick(Object.keys(bottomStyles)),
+    pattern: pick(Object.keys(patterns)),
+  });
 }
 export function presetLook(character, theme) {
   const { name, inspiration, ...choices } = theme;
