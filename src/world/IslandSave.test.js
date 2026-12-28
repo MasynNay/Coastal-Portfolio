@@ -25,6 +25,9 @@ import { stamps } from "./ClothingPatch";
 beforeEach(() => localStorage.clear());
 test("backup restores custom patches, active outfits and independent character closets", () => {
   const design = {
+    topFabric: "herringbone",
+    bottomFabric: "quilt",
+    pattern: "plaid",
     patch: {
       front: stamps.Heart.join(""),
       back: stamps.Anchor.join(""),
@@ -40,7 +43,8 @@ test("backup restores custom patches, active outfits and independent character c
   localStorage.clear();
   restoreIslandBackup(parseIslandBackup(JSON.stringify(backup)));
   expect(readOutfitSlots()).toEqual(slots);
-  expect(readWardrobes().ezra.patch).toEqual(design.patch);
+  expect(readWardrobes().ezra).toMatchObject(design);
+  expect(readOutfitSlots().masyn[0].look).toMatchObject(design);
   delete backup.entries[outfitSlotsKey];
   restoreIslandBackup(backup);
   expect(readOutfitSlots()).toEqual(slots);

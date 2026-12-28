@@ -115,10 +115,45 @@
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(#e9edc629 0.8px, transparent 1px) 0 0/13px 13px,
-    radial-gradient(ellipse at 50% 60%, #779580, #41665d 58%, #244345);
+    radial-gradient(ellipse at 50% 0%, #ffe4ac52, transparent 68%),
+    repeating-linear-gradient(90deg, #0d373807 0 13px, #0b242419 14px 15px),
+    radial-gradient(ellipse at 50% 57%, #789884, #44685f 58%, #203f42);
   outline: 1px dashed #daedc65c;
   outline-offset: -7px;
+}
+.wardrobe-stage:not(.is-zoomed)::before {
+  content: "";
+  position: absolute;
+  inset: 82% 0 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 0, #e7c38399, transparent 72%),
+    repeating-linear-gradient(0deg, #84643f 0 1px, transparent 1px 8px), #947753;
+  box-shadow:
+    0 -3px 0 #483c31,
+    0 -5px 0 #c5a77b;
+}
+.wardrobe-motion {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: 8px;
+}
+.wardrobe-motion button {
+  padding: 5px 8px;
+  min-height: 34px;
+  font-size: 12px;
+}
+.wardrobe-motion button:first-child,
+.wardrobe-motion button:last-child {
+  min-width: 54px;
+}
+.wardrobe-motion input {
+  min-width: 0;
+  width: 100%;
+  height: 29px;
+  accent-color: var(--studio-mint);
+  cursor: pointer;
 }
 .wardrobe-stage canvas {
   display: block;
@@ -478,6 +513,16 @@
   }
   .wardrobe-stage {
     grid-area: 1/1/4/2;
+  }
+  .wardrobe-motion {
+    grid-area: 4/1/5/-1;
+  }
+  .wardrobe-motion button {
+    min-height: 38px;
+  }
+  .wardrobe-motion button:first-child,
+  .wardrobe-motion button:last-child {
+    min-width: 50px;
   }
   .wardrobe-stage canvas {
     position: absolute;

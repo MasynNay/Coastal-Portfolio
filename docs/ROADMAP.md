@@ -12,7 +12,9 @@ Open **Choose character → Open Wardrobe** anywhere on the island, or use the c
 
 **Wear This Look** equips the current design. **Save Look** keeps a named copy. Each explorer has eight slots in this browser. An occupied closet requires an explicit update or deletion. **Saved** shows outfit previews and lets you try clothes or reuse patches from another explorer. **Inventory → Save Backup** includes both equipped and named designs.
 
-The artist’s original character frames determine the shape of each garment. Long hair can cover a back design, and edge-on views hide patches. The next art pass should check the collar, waist, hands and hair against each character’s front and rear idle, walking, running and climbing poses.
+**Top texture** and **Bottom texture** add knit, twill, corduroy, herringbone or quilting to the existing fabric. **View → Turntable** shows all eight angles for directional actions. Pause, use the frame slider or switch to half or quarter speed to inspect a seam. Reduced motion starts playback paused.
+
+The original character frames determine the shape of each garment. Long hair can cover a back design, and edge-on views hide patches. The everyday outfits use color ranges sampled from the illustrations. Alternate costumes use a general clothing mask. If new art changes a palette, compare its neck, waist, hands and hair in the fitting room and on the island before release.
 
 ## Next release
 
@@ -25,6 +27,7 @@ The artist’s original character frames determine the shape of each garment. Lo
 ## Future experiments
 
 - Give the wardrobe its own fitting room with a full-length mirror, a clothing rail and warm or cool lighting. Keep the character-menu shortcut.
+- Add artist-painted garment masks for individual costumes and previews under daylight, sunset and night lighting. Preserve saved colors when changing the lighting.
 - Try a downloadable outfit card with a front and rear preview. Include only the outfit and its name, so sharing a design never requires handing over an island backup.
 - Award optional stamp designs for visiting island landmarks. Keep every drawing tool available from the start.
 - Let visitors collect project stamps and make a local postcard with the public links from their tour. Include an accessible text version and keep personal game saves out of the export.

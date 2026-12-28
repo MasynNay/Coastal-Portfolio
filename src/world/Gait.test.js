@@ -1,4 +1,5 @@
 import {
+  settledBaselines,
   advanceGait,
   createFootfalls,
   runningContactLift,
@@ -13,6 +14,56 @@ import sheets from "./SpriteSheets.json";
 import { spriteFrame } from "./animation";
 import { artwork } from "./art";
 import runPhases from "./RunPhases.json";
+import contacts from "./GaitContacts.json";
+
+test("stride settling stays in its own direction and never moves the idle column", () => {
+  const values = [
+    100, 100, 100, 100, 100, 100, 100, 100, 72, 132, 132, 132, 132, 132, 132,
+    132, 132, 143,
+  ];
+  const sheet = {
+    rows: 2,
+    columns: 9,
+    cycleFrames: 8,
+    bodyHeight: 96,
+    rootAligned: true,
+  };
+  expect(settledBaselines(sheet, values)).toEqual(values);
+  const jump = [...values];
+  jump[0] = 109;
+  const result = settledBaselines(sheet, jump);
+  expect(result[0]).toBeLessThan(109);
+  expect(result[1]).toBe(result[7]);
+  expect(result.slice(8)).toEqual(values.slice(8));
+  expect(jump[0]).toBe(109);
+});
+
+test("every family walk and run loop has a bounded vertical origin change, including at wraparound", () => {
+  for (const { character } of appearances.filter((a) => a.default)) {
+    for (const id of [character, character + "-run"]) {
+      const sheet = artwork[id];
+      expect(sheet.rows).toBe(8);
+      expect(sheet.cycleFrames).toBeGreaterThanOrEqual(48);
+      let max = 0;
+      for (let row = 0; row < sheet.rows; row++) {
+        const start = row * sheet.columns;
+        for (let i = 0; i < sheet.cycleFrames; i++) {
+          max = Math.max(
+            max,
+            Math.abs(
+              sheet.baselines[start + i] -
+                sheet.baselines[start + ((i + 1) % sheet.cycleFrames)],
+            ),
+          );
+        }
+        expect(sheet.baselines[start + sheet.idleFrame]).toEqual(
+          contacts[id].baselines[start + sheet.idleFrame],
+        );
+      }
+      expect(max).toBeLessThanOrEqual(2.12);
+    }
+  }
+});
 
 test("the hoodie sprite has two short aerial arcs registered to its own contact baseline", () => {
   const run = sheets["masyn-run"];

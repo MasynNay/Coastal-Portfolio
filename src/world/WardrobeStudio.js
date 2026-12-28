@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { artwork, drawSprite } from "./art";
-import { imageSource } from "./ImageSource";
-import { activityAsset, characterAsset } from "./Wardrobe";
+import { useState } from "react";
+import WardrobePreview from "./WardrobePreview";
+import { characterAsset } from "./Wardrobe";
+import { artwork } from "./art";
 import PatchEditor, { StitchSample } from "./PatchEditor";
 import { blankPatch, hasPatch } from "./ClothingPatch";
 import {
@@ -29,81 +29,7 @@ import {
   upsertOutfitSlot,
 } from "./CustomWardrobe";
 import { characters } from "./config";
-
-function WardrobePreview({
-  character,
-  look,
-  direction,
-  action,
-  zoom,
-  thumbnail = false,
-}) {
-  const canvas = useRef(null);
-  const [loaded, setLoaded] = useState(null);
-  const asset = activityAsset(character, look.base, action, artwork);
-  // A brush stroke can update several cells in a single frame. Only changing
-  // the base or motion needs to load a new sheet.
-  useEffect(() => {
-    const image = new Image();
-    image.onload = () => setLoaded({ asset, image });
-    image.onerror = () => setLoaded({ asset, error: true });
-    image.src = imageSource(artwork[asset]);
-    return () => {
-      image.onload = image.onerror = null;
-    };
-  }, [asset]);
-  useEffect(() => {
-    const sheet = artwork[asset];
-    const context = canvas.current?.getContext("2d");
-    if (!context) return;
-    context.clearRect(0, 0, 280, 240);
-    if (loaded?.asset !== asset || !loaded.image) return;
-    const started = performance.now();
-    const paint = () => {
-      context.clearRect(0, 0, 280, 240);
-      if (!zoom && !thumbnail) {
-        context.fillStyle = "#10282566";
-        context.beginPath();
-        context.ellipse(140, 213, 47, 8, 0, 0, Math.PI * 2);
-        context.fill();
-      }
-      drawSprite(
-        context,
-        loaded.image,
-        sheet,
-        140,
-        zoom ? 320 : thumbnail ? 228 : 212,
-        ((zoom ? 460 : thumbnail ? 186 : 166) * sheet.ch) / sheet.bodyHeight,
-        action === "climb" ? 4 : direction,
-        action !== "pose",
-        performance.now() - started,
-        undefined,
-        1,
-        look,
-      );
-    };
-    paint();
-    if (action === "pose") return;
-    const timer = setInterval(paint, 60);
-    return () => clearInterval(timer);
-  }, [asset, loaded, action, direction, look, zoom, thumbnail]);
-  if (thumbnail)
-    return <canvas ref={canvas} width={280} height={240} aria-hidden="true" />;
-  return (
-    <div className="wardrobe-stage">
-      <canvas
-        ref={canvas}
-        width={280}
-        height={240}
-        role="img"
-        aria-label="Live preview of the selected character's clothes"
-      />
-      {loaded?.asset === asset && loaded.error && (
-        <span role="alert">Preview unavailable. Try another outfit.</span>
-      )}
-    </div>
-  );
-}
+import { fabrics } from "./Fabric";
 
 function Fields({ fields, look, edit }) {
   return (
@@ -280,11 +206,19 @@ export default function WardrobeStudio({
     walk: "Walk",
     run: "Run",
     climb: "Climb",
+    wave: "Wave",
+    salute: "Salute",
+    fish: "Fish",
+    "bike-mach": "Cycle",
+    "board-ride": "Board",
     "water-ride": "Seated",
   }).filter(
     ([id]) => ["pose", "walk"].includes(id) || artwork[asset + "-" + id],
   );
   const motion = actions.some(([id]) => id === action) ? action : "pose";
+  const fixedView =
+    motion === "climb" ? 4 : ["wave", "salute"].includes(motion) ? 0 : null;
+  const view = fixedView ?? direction;
   function change(values, group, replace = false) {
     setHistory((h) => ({
       past:
@@ -439,7 +373,7 @@ export default function WardrobeStudio({
         <WardrobePreview
           character={character}
           look={look}
-          direction={direction}
+          direction={view}
           action={motion}
           zoom={zoom}
         />
@@ -463,18 +397,23 @@ export default function WardrobeStudio({
           <label>
             View
             <select
-              value={motion === "climb" ? 4 : direction}
+              value={view}
               onChange={(e) => {
                 const d = Number(e.target.value);
                 setDirection(d);
                 if (d === 0 || d === 4) setSide(d === 4 ? "back" : "front");
               }}
-              disabled={motion === "climb"}
+              disabled={fixedView !== null}
             >
               <option value={0}>Front</option>
+              <option value={1}>Front right</option>
               <option value={2}>Right</option>
+              <option value={3}>Back right</option>
               <option value={4}>Back</option>
+              <option value={5}>Back left</option>
               <option value={6}>Left</option>
+              <option value={7}>Front left</option>
+              <option value={-1}>Turntable</option>
             </select>
           </label>
           <button className="wardrobe-zoom" onClick={() => setZoom(!zoom)}>
@@ -574,6 +513,8 @@ export default function WardrobeStudio({
               fields={[
                 ["topStyle", "Top style", topStyles],
                 ["bottomStyle", "Bottom style", bottomStyles],
+                ["topFabric", "Top texture", fabrics],
+                ["bottomFabric", "Bottom texture", fabrics],
                 ["sleeves", "Sleeve style", sleeveStyles],
                 ["collar", "Collar", collarStyles],
                 ["motif", "Chest motif", motifs],

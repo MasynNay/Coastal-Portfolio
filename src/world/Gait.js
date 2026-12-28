@@ -11,6 +11,38 @@ const bodyOf = (asset) => asset.replace(/-run$/, "");
 // already separate running animation's playback speed a second time.
 export const { walkCycleMs, runCycleMs } = timing;
 
+// Contact detection can switch from a bent leg to the extended leg in one
+// drawing. Easing the vertical origin over the stride prevents a whole-body
+// jump. Work in a circular row, without sampling the extra idle column or a
+// neighboring direction. Keep all authored poses and their original timing.
+export function settledBaselines(sheet, baselines) {
+  const n = sheet.cycleFrames;
+  if (!sheet.rootAligned || !n || n < 4 || !baselines) return baselines;
+  const output = baselines.slice();
+  const limit = sheet.bodyHeight * 0.022;
+  for (let row = 0; row < sheet.rows; row++) {
+    const offset = row * sheet.columns;
+    const source = baselines.slice(offset, offset + n);
+    const abrupt = (values) =>
+      values.some((y, i) => Math.abs(y - values[(i + 1) % n]) > limit);
+    if (!abrupt(source)) continue;
+    // Use the shortest triangular window that suppresses this row's spikes.
+    for (let radius = 1; radius <= Math.ceil(n / 6); radius++) {
+      const smooth = source.map((_, i) => {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++)
+          sum += source[(i + n + k) % n] * (radius + 1 - Math.abs(k));
+        return Math.round((100 * sum) / (radius + 1) ** 2) / 100;
+      });
+      if (!abrupt(smooth) || radius === Math.ceil(n / 6)) {
+        for (let i = 0; i < n; i++) output[offset + i] = smooth[i];
+        break;
+      }
+    }
+  }
+  return output;
+}
+
 export function advanceGait(distance, running = false) {
   const speed = running ? runSpeed : walkSpeed;
   const cycle = running ? runCycleMs : walkCycleMs;

@@ -1,6 +1,7 @@
 import appearances from "./Appearances.json";
 import { outfits } from "./Wardrobe";
 import { cleanPatch, cleanColor as hex } from "./ClothingPatch";
+import { fabrics } from "./Fabric";
 
 export const wardrobeKey = "world-custom-wardrobe";
 export const outfitSlotsKey = "world-custom-outfit-slots";
@@ -99,6 +100,9 @@ export const patterns = {
   stripe: "Stripe",
   checker: "Checker",
   twoTone: "Two-tone",
+  plaid: "Plaid",
+  dots: "Polka dots",
+  chevron: "Chevron",
 };
 export const sleeveStyles = {
   short: "Short sleeves",
@@ -132,6 +136,8 @@ export const defaultLook = {
   topStyle: "classic",
   bottomStyle: "original",
   pattern: "solid",
+  topFabric: "original",
+  bottomFabric: "original",
   sleeves: "short",
   collar: "round",
   motif: "none",
@@ -312,6 +318,8 @@ export function cleanLook(character, value = {}) {
     topStyle: valid(topStyles, look.topStyle, "classic"),
     bottomStyle: valid(bottomStyles, look.bottomStyle, "original"),
     pattern: valid(patterns, look.pattern, "solid"),
+    topFabric: valid(fabrics, look.topFabric, "original"),
+    bottomFabric: valid(fabrics, look.bottomFabric, "original"),
     sleeves: valid(sleeveStyles, look.sleeves, "short"),
     collar: valid(collarStyles, look.collar, "round"),
     motif: valid(motifs, look.motif, "none"),
@@ -454,6 +462,8 @@ export function randomLook(character) {
     topStyle: pick(Object.keys(topStyles)),
     bottomStyle: pick(Object.keys(bottomStyles)),
     pattern: pick(Object.keys(patterns)),
+    topFabric: pick(Object.keys(fabrics)),
+    bottomFabric: pick(Object.keys(fabrics)),
     sleeves: pick(Object.keys(sleeveStyles)),
     collar: pick(Object.keys(collarStyles)),
     motif: pick(Object.keys(motifs)),

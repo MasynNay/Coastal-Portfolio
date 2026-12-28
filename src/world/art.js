@@ -10,6 +10,7 @@ import climbArt from "./ClimbArt.json";
 import places from "./PlaceArt.json";
 import terrain from "./TerrainArt.json";
 import { spriteFrame } from "./animation";
+import { settledBaselines } from "./Gait";
 import { styledSpriteFrame } from "./WardrobePainter";
 const rawArtwork = {
   ...gameArt,
@@ -53,7 +54,7 @@ export const artwork = Object.fromEntries(
       ...(runPhases[id] ? { stridePhase: runPhases[id] } : {}),
       ...(gaitContacts[id] && gaitContacts[id].revision === sheet.revision
         ? {
-            baselines: gaitContacts[id].baselines,
+            baselines: settledBaselines(sheet, gaitContacts[id].baselines),
             footfallProfile: true,
           }
         : {}),
