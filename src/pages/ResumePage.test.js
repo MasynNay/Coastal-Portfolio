@@ -28,7 +28,7 @@ test("Mountain Medical is the current role immediately", () => {
     employer: "Mountain Medical",
     title: "IT Physician Specialist",
     location: "Murray, UT",
-    dates: "December 27, 2026 – Present",
+    dates: "January 4, 2027 – Present",
     bullets: [],
   });
   expect(career.experience[1]).toMatchObject({
@@ -52,7 +52,7 @@ test("open island rooms show the current role without invented duties", () => {
   expect(lead.textContent).toContain(
     "I’m an IT Physician Specialist at Mountain Medical in Murray, Utah.",
   );
-  expect(first.textContent).toContain("December 27, 2026 – Present");
+  expect(first.textContent).toContain("January 4, 2027 – Present");
   expect(first.querySelector("ul")).toBeNull();
   expect(host.textContent).not.toContain("Peak Homes");
   expect(host.querySelectorAll(".experience-entry")).toHaveLength(5);

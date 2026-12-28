@@ -18,7 +18,7 @@ const currentRole = {
   title: "IT Physician Specialist",
   location: "Murray, UT",
   bullets: [],
-  dates: "December 27, 2026 – Present",
+  dates: "January 4, 2027 – Present",
 };
 
 // Tie each skill to a specific example. A newly accepted role has no implied duties.
