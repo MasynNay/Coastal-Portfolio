@@ -1,5 +1,6 @@
 import appearances from "./Appearances.json";
 import { outfits } from "./Wardrobe";
+import { cleanPatch, cleanColor as hex } from "./ClothingPatch";
 
 export const wardrobeKey = "world-custom-wardrobe";
 export const outfitSlotsKey = "world-custom-outfit-slots";
@@ -134,6 +135,7 @@ export const defaultLook = {
   sleeves: "short",
   collar: "round",
   motif: "none",
+  patch: cleanPatch(),
   customTopColor: null,
   customBottomColor: null,
   accentColor: "#c7a14f",
@@ -288,13 +290,9 @@ export function baseOptions(character) {
   ];
 }
 const valid = (options, value, fallback) =>
-  Object.hasOwn(options, value) ? value : fallback;
-const hex = (value, fallback = null) =>
-  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-    ? value.toLowerCase()
-    : fallback;
+  typeof value === "string" && Object.hasOwn(options, value) ? value : fallback;
 const slotName = (value) => {
-  const name = String(value || "My Outfit")
+  const name = (typeof value === "string" ? value : "")
     .replace(/\s+/g, " ")
     .trim();
   return (name || "My Outfit").slice(0, 32);
@@ -317,6 +315,7 @@ export function cleanLook(character, value = {}) {
     sleeves: valid(sleeveStyles, look.sleeves, "short"),
     collar: valid(collarStyles, look.collar, "round"),
     motif: valid(motifs, look.motif, "none"),
+    patch: cleanPatch(look.patch),
     customTopColor: hex(look.customTopColor),
     customBottomColor: hex(look.customBottomColor),
     accentColor: hex(look.accentColor, defaultLook.accentColor),
@@ -338,20 +337,29 @@ export function readWardrobes() {
     return {};
   }
 }
-export function saveWardrobes(value) {
+export function saveWardrobes(value, onError) {
   const cleaned = cleanWardrobes(value);
   try {
     localStorage.setItem(wardrobeKey, JSON.stringify(cleaned));
-  } catch {}
+  } catch {
+    onError?.();
+  }
   return cleaned;
 }
-function cleanSlot(character, slot, index) {
-  if (!slot || typeof slot !== "object") return null;
+function cleanSlot(character, slot, index, used) {
+  if (!slot || typeof slot !== "object" || Array.isArray(slot)) return null;
+  let id = slot.id;
+  if (
+    typeof id !== "string" ||
+    !/^[a-z0-9_-]{1,48}$/i.test(id) ||
+    used.has(id)
+  ) {
+    id = "slot-" + (index + 1);
+    while (used.has(id)) id += "_";
+  }
+  used.add(id);
   return {
-    id:
-      typeof slot.id === "string" && /^[a-z0-9_-]{1,48}$/i.test(slot.id)
-        ? slot.id
-        : `slot-${index + 1}`,
+    id,
     name: slotName(slot.name),
     look: cleanLook(character, slot.look || slot),
   };
@@ -361,19 +369,29 @@ export function cleanOutfitSlots(value) {
   return Object.fromEntries(
     familyIds
       .filter((id) => Array.isArray(value[id]))
-      .map((id) => [
-        id,
-        value[id]
-          .slice(0, maxOutfitSlots)
-          .map((slot, index) => cleanSlot(id, slot, index))
-          .filter(Boolean),
-      ]),
+      .map((id) => {
+        const used = new Set();
+        return [
+          id,
+          value[id]
+            .slice(0, maxOutfitSlots)
+            .map((slot, index) => cleanSlot(id, slot, index, used))
+            .filter(Boolean),
+        ];
+      }),
   );
 }
-export function readOutfitSlots() {
+export function readOutfitSlots(strict = false) {
   try {
-    return cleanOutfitSlots(JSON.parse(localStorage.getItem(outfitSlotsKey)));
+    const raw = localStorage.getItem(outfitSlotsKey);
+    if (raw === null) return {};
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw Error();
+    return cleanOutfitSlots(value);
   } catch {
+    if (strict)
+      throw Error("Couldn’t read your saved looks. No changes were made.");
     return {};
   }
 }
@@ -381,28 +399,43 @@ export function saveOutfitSlots(value) {
   const cleaned = cleanOutfitSlots(value);
   try {
     localStorage.setItem(outfitSlotsKey, JSON.stringify(cleaned));
-  } catch {}
+  } catch {
+    throw Error(
+      "Couldn’t save changes. Check this browser’s storage and try again.",
+    );
+  }
   return cleaned;
 }
 export function upsertOutfitSlot(character, name, look, existingId = null) {
   if (!familyIds.includes(character)) return readOutfitSlots();
-  const all = readOutfitSlots();
+  const all = readOutfitSlots(true);
   const slots = Array.isArray(all[character]) ? [...all[character]] : [];
+  if (existingId && !slots.some((slot) => slot.id === existingId))
+    throw Error(
+      "This look was removed. Reopen the wardrobe to refresh your list.",
+    );
+  if (!existingId && slots.length >= maxOutfitSlots)
+    throw Error(
+      "All eight slots are full. Update or delete a saved look first.",
+    );
   const id =
-    existingId && slots.some((slot) => slot.id === existingId)
-      ? existingId
-      : `slot-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  const next = { id, name: slotName(name), look: cleanLook(character, look) };
+    existingId ||
+    `slot-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const next = {
+    id,
+    name: slotName(name),
+    look: cleanLook(character, { ...look, enabled: true }),
+  };
   const index = slots.findIndex((slot) => slot.id === id);
   if (index >= 0) slots[index] = next;
   else slots.unshift(next);
   return saveOutfitSlots({
     ...all,
-    [character]: slots.slice(0, maxOutfitSlots),
+    [character]: slots,
   });
 }
 export function deleteOutfitSlot(character, id) {
-  const all = readOutfitSlots();
+  const all = readOutfitSlots(true);
   return saveOutfitSlots({
     ...all,
     [character]: (all[character] || []).filter((slot) => slot.id !== id),

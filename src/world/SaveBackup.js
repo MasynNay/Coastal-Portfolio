@@ -49,8 +49,8 @@ export default function SaveBackup({
       <h3>Take Your Island With You</h3>
       <p>
         Download a copy of your visits, discoveries, catches, cards, unopened
-        packs, display room, and favorites. Import that file on another device
-        to continue there.
+        packs, outfits, custom patches, display room, and favorites. Import that
+        file on another device to continue there.
       </p>
       <p>
         This is a manual backup. Your devices do not sync automatically.
@@ -92,6 +92,10 @@ export default function SaveBackup({
             <div>
               <dt>Card Variants</dt>
               <dd>{summary.cards}</dd>
+            </div>
+            <div>
+              <dt>Saved Looks</dt>
+              <dd>{summary.looks}</dd>
             </div>
           </dl>
           <p>

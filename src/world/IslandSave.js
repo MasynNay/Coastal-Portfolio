@@ -181,6 +181,10 @@ export function backupSummary(backup) {
     bugs: Object.keys(e["world-spiders"] || {}).length,
     fish: Object.keys(e["world-aquariums"] || {}).length,
     cards: Object.keys(e["island-card-collection-v2"]?.cards || {}).length,
+    looks: Object.values(e[outfitSlotsKey] || {}).reduce(
+      (sum, slots) => sum + slots.length,
+      0,
+    ),
   };
 }
 export function downloadIslandBackup(backup) {

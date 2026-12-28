@@ -1932,11 +1932,15 @@ export function createWorld(host, callbacks) {
     },
     setCustomLook(value) {
       const look = cleanLook(character, value);
-      customLooks = saveWardrobes({ ...customLooks, [character]: look });
+      let persisted = true;
+      customLooks = saveWardrobes({ ...customLooks, [character]: look }, () => {
+        persisted = false;
+      });
       cancelAbility();
       outfit = look.enabled ? look.base : character === "masyn" ? room : null;
       publish();
       requestDraw();
+      return persisted;
     },
     enter: changeRoom,
     freeze(value) {

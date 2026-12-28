@@ -55,6 +55,7 @@ import FRIENDS_TRIVIA from "../data/friendsTrivia.json";
 import RoomContent from "./RoomContent";
 import Dialog from "./WorldDialog";
 import "./world.css";
+import "./WardrobeStudio.css";
 import "./CardApp.css";
 
 // Only recognized IDs survive a storage/version mismatch; corrupt saved data cannot break the UI.
@@ -966,9 +967,18 @@ export default function WorldMode() {
             </>
           ) : menu === "characters" ? (
             <div className="world-wardrobe">
+              <button
+                className="wardrobe-shortcut"
+                onClick={() => {
+                  setMenu(null);
+                  setDialog({ type: "room-wardrobe" });
+                }}
+              >
+                Open Wardrobe
+              </button>
               <p>
-                Choose someone to explore with. Masyn’s outfits stay on until
-                you pick another or enter a different home.
+                Design clothes for your current character or switch explorers.
+                Custom looks stay on when you enter a home.
               </p>
               <div className="world-character-grid">
                 {characters.map((c) => (
@@ -1199,17 +1209,19 @@ export default function WorldMode() {
             "card-packs",
           ].includes(dialog.type)}
           className={
-            dialog.type === "card-packs"
-              ? "world-cards-dialog"
-              : dialog.type === "room-ascii"
-                ? "room-ascii-dialog"
-                : dialog.type === "room-arcade"
-                  ? "room-arcade-dialog"
-                  : dialog.type === "axolotl-game"
-                    ? "world-arcade-dialog"
-                    : dialog.type === "island-game" && dialog.id === "chimes"
-                      ? "world-runner-dialog"
-                      : ""
+            dialog.type === "room-wardrobe"
+              ? "wardrobe-dialog"
+              : dialog.type === "card-packs"
+                ? "world-cards-dialog"
+                : dialog.type === "room-ascii"
+                  ? "room-ascii-dialog"
+                  : dialog.type === "room-arcade"
+                    ? "room-arcade-dialog"
+                    : dialog.type === "axolotl-game"
+                      ? "world-arcade-dialog"
+                      : dialog.type === "island-game" && dialog.id === "chimes"
+                        ? "world-runner-dialog"
+                        : ""
           }
           title={panelTitle(dialog)}
           onClose={() => setDialog(null)}
@@ -1218,6 +1230,8 @@ export default function WorldMode() {
             <AsciiApp active />
           ) : dialog.type === "room-wardrobe" ? (
             <WardrobeStudio
+              key={status.character}
+              room={status.room}
               character={status.character}
               outfit={status.outfit}
               saved={status.customLook}

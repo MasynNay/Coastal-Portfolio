@@ -93,7 +93,10 @@ test("custom wardrobe choices persist per family member, including across standa
   try {
     await Promise.resolve();
     frame(16);
-    game.setCustomLook({ base: "resume", top: "fire", hat: "crown" });
+    const patch = { front: "12000021".repeat(8), back: "3".repeat(64) };
+    expect(
+      game.setCustomLook({ base: "resume", top: "fire", hat: "crown", patch }),
+    ).toBe(true);
     frame(16);
     expect(draws.at(-1).outfit).toBe("resume");
     expect(draws.at(-1).customLooks.masyn.top).toBe("fire");
@@ -105,6 +108,9 @@ test("custom wardrobe choices persist per family member, including across standa
     frame(16);
     expect(draws.at(-1).outfit).toBe("resume");
     expect(readWardrobes().masyn.hat).toBe("crown");
+    expect(draws.at(-1).customLooks.masyn.patch).toMatchObject(patch);
+    expect(readWardrobes().masyn.patch).toMatchObject(patch);
+    expect(readWardrobes().ezra.patch.front).toBe("0".repeat(64));
     game.setCharacter("outfit:skills");
     frame(16);
     expect(draws.at(-1).outfit).toBe("skills");

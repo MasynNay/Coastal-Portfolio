@@ -1,4 +1,5 @@
 import {
+  backupSummary,
   createIslandBackup,
   parseIslandBackup,
   restoreIslandBackup,
@@ -13,7 +14,37 @@ import {
 import { bugSpecies } from "./Bugs";
 import { fishSpecies } from "./Fish";
 import { preferenceKey } from "./CollectionPreferences";
+import {
+  outfitSlotsKey,
+  readOutfitSlots,
+  readWardrobes,
+  saveWardrobes,
+  upsertOutfitSlot,
+} from "./CustomWardrobe";
+import { stamps } from "./ClothingPatch";
 beforeEach(() => localStorage.clear());
+test("backup restores custom patches, active outfits and independent character closets", () => {
+  const design = {
+    patch: {
+      front: stamps.Heart.join(""),
+      back: stamps.Anchor.join(""),
+      inks: ["#db7900", "#aacc00", "#991177"],
+    },
+  };
+  upsertOutfitSlot("ezra", "Sea glass", design);
+  upsertOutfitSlot("masyn", "Swim", design);
+  const slots = readOutfitSlots();
+  saveWardrobes({ ezra: design });
+  const backup = createIslandBackup();
+  expect(backupSummary(backup).looks).toBe(2);
+  localStorage.clear();
+  restoreIslandBackup(parseIslandBackup(JSON.stringify(backup)));
+  expect(readOutfitSlots()).toEqual(slots);
+  expect(readWardrobes().ezra.patch).toEqual(design.patch);
+  delete backup.entries[outfitSlotsKey];
+  restoreIslandBackup(backup);
+  expect(readOutfitSlots()).toEqual(slots);
+});
 test("backup restores collections, favorites and the exact pending reveal without duplicate awards", () => {
   localStorage.setItem(
     "masyn-world-v1",

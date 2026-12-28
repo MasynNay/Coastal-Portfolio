@@ -5,6 +5,7 @@ import WorldMode from "./WorldMode";
 import { createWorld } from "./engine";
 import { miniPoint } from "./MiniMap";
 import { GAME_PORTALS } from "./RoomGames";
+import { readOutfitSlots, upsertOutfitSlot } from "./CustomWardrobe";
 
 jest.mock("./engine", () => ({ createWorld: jest.fn() }));
 jest.mock("./SpritePose", () => () => null);
@@ -283,6 +284,145 @@ test("the touch trampoline action calls the ability even while a ride is active"
   expect(game.leavePlayground).toHaveBeenCalledTimes(1);
 });
 
+test("the character menu opens a reversible patch editor with separate saved and equipped designs", () => {
+  game.setCustomLook = jest.fn().mockReturnValue(false);
+  const context = jest
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue(null);
+  const click = (label) =>
+    act(() =>
+      [...host.querySelectorAll("button")]
+        .find(
+          (b) =>
+            b.getAttribute("aria-label") === label || b.textContent === label,
+        )
+        .click(),
+    );
+  const slots = () =>
+    JSON.parse(localStorage.getItem("world-custom-outfit-slots")).masyn;
+  try {
+    click("Choose character");
+    click("Open Wardrobe");
+    click("Draw");
+    click("Ink 2");
+    click("Mirror");
+    click("Row 1, column 1, empty");
+    const inkCount = () =>
+      host.querySelectorAll('.stitch-grid [aria-label$="ink 2"]').length;
+    expect(inkCount()).toBe(2);
+    click("Undo");
+    expect(inkCount()).toBe(0);
+    click("Redo");
+    click("Copy to back");
+    click("Back");
+    expect(inkCount()).toBe(2);
+    click("Stamp Fish");
+    click("Save Look");
+    const [original] = slots();
+    expect(original.look.patch.front).toBe("20000002" + "0".repeat(56));
+    expect(original.look.patch.back).not.toEqual(original.look.patch.front);
+    expect(game.setCustomLook).not.toHaveBeenCalled();
+    click("Clear");
+    click("Save copy");
+    const [copy] = slots();
+    expect(copy.look.patch.back).toEqual("0".repeat(64));
+    expect(slots()[1]).toEqual(original);
+    click("Saved (2)");
+    click("Delete " + copy.name);
+    click("Cancel");
+    expect(slots()).toHaveLength(2);
+    click("Delete " + copy.name);
+    click("Confirm delete");
+    expect(slots()).toEqual([original]);
+    click("Wear");
+    expect(game.setCustomLook).toHaveBeenCalledWith(original.look);
+    expect(host.querySelector(".wardrobe-status").textContent).toMatch(
+      /session only/,
+    );
+  } finally {
+    context.mockRestore();
+  }
+});
+
+test("borrowing clothes preserves the current base and hair, and a patch alone can be reused or undone", () => {
+  game.setCustomLook = jest.fn();
+  const original = upsertOutfitSlot("ezra", "Harbor", {
+    top: "night",
+    hair: "halfUp",
+    bottom: "denim",
+    patch: { back: "2".repeat(64) },
+  });
+  const context = jest
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue(null);
+  const click = (label) =>
+    act(() =>
+      [...host.querySelectorAll("button")]
+        .find(
+          (b) =>
+            b.getAttribute("aria-label") === label || b.textContent === label,
+        )
+        .click(),
+    );
+  const browse = () => {
+    click("Saved (0)");
+    const select = host.querySelector(".wardrobe-source select");
+    act(() => {
+      select.value = "ezra";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(
+      host.querySelector(".wardrobe-slot-actions").textContent,
+    ).not.toContain("Delete");
+  };
+  try {
+    act(() =>
+      callbacks.onStatus({
+        ...status,
+        customLook: {
+          enabled: true,
+          base: "resume",
+          hair: "spiky",
+          top: "rose",
+        },
+      }),
+    );
+    click("Choose character");
+    click("Open Wardrobe");
+    browse();
+    click("Use patch");
+    expect(
+      host.querySelectorAll('.stitch-grid [aria-label$="ink 2"]'),
+    ).toHaveLength(64);
+    click("Wear This Look");
+    expect(game.setCustomLook).toHaveBeenCalledWith(
+      expect.objectContaining({
+        top: "rose",
+        patch: original.ezra[0].look.patch,
+      }),
+    );
+    click("Undo");
+    expect(
+      host.querySelectorAll('.stitch-grid [aria-label$="empty"]'),
+    ).toHaveLength(64);
+    browse();
+    click("Try outfit");
+    expect(readOutfitSlots()).toEqual(original);
+    click("Save Look");
+    const after = readOutfitSlots();
+    expect(after.masyn[0].look).toMatchObject({
+      base: "resume",
+      hair: "spiky",
+      top: "night",
+      bottom: "denim",
+      patch: original.ezra[0].look.patch,
+    });
+    expect(after.ezra).toEqual(original.ezra);
+  } finally {
+    context.mockRestore();
+  }
+});
+
 test("wizard wardrobe equips a theme on the selected character through the dialog", () => {
   game.setCustomLook = jest.fn();
   const context = jest
@@ -308,6 +448,11 @@ test("wizard wardrobe equips a theme on the selected character through the dialo
       '[role="dialog"][aria-label="The Wardrobe"]',
     );
     expect(dialog.textContent).toContain("Ezra's dressing room");
+    act(() =>
+      [...dialog.querySelectorAll("button")]
+        .find((b) => b.textContent === "Themes")
+        .click(),
+    );
     act(() =>
       [...dialog.querySelectorAll("button")]
         .find((b) => b.textContent.includes("Green Hunter"))

@@ -1,3 +1,4 @@
+import { hasPatch } from "./ClothingPatch";
 import {
   tops,
   bottoms,
@@ -58,202 +59,143 @@ function oval(ctx, x, y, rx, ry, fill, stroke = "#27242a") {
   ctx.stroke();
 }
 
-function garmentDetails(ctx, look, anchor, headTop, body, rear = false) {
-  const bottom =
-    look.customBottomColor || bottoms[look.bottom]?.color || "#536070";
-  const accent = look.accentColor || "#c7a14f";
-  const shoulder = headTop + body * 0.34;
-  const waist = headTop + body * 0.61;
-  const hem = headTop + body * 0.91;
-  const width = body * 0.28;
-  const left = anchor - width;
-  const right = anchor + width;
-  ctx.save();
-  ctx.globalAlpha = 0.82;
-  ctx.lineWidth = Math.max(1, body * 0.018);
-  ctx.strokeStyle = accent;
-  ctx.fillStyle = accent;
-  if (look.pattern === "stripe") {
-    for (const offset of [0.43, 0.5, 0.57]) {
-      ctx.beginPath();
-      ctx.moveTo(left, headTop + body * offset);
-      ctx.lineTo(right, headTop + body * offset);
-      ctx.stroke();
+// Sample all clothing details inside the same pixel mask as the dyes.
+// This keeps stripes and seams on moving limbs, and never changes alpha.
+const motifPixels = {
+  wave: [
+    "00000000",
+    "00000000",
+    "01100000",
+    "10010001",
+    "00001110",
+    "00000000",
+    "00000000",
+    "00000000",
+  ],
+  moon: [
+    "00111000",
+    "01100000",
+    "11100000",
+    "11100000",
+    "11100001",
+    "01111110",
+    "00111100",
+    "00000000",
+  ],
+  star: [
+    "00011000",
+    "00011000",
+    "00111100",
+    "11111111",
+    "11111111",
+    "00111100",
+    "00011000",
+    "00011000",
+  ],
+  leaf: [
+    "00001111",
+    "00111101",
+    "01111011",
+    "01110111",
+    "11101110",
+    "11011110",
+    "10111000",
+    "11000000",
+  ],
+};
+function fabric(look, direction, flip, anchor, headTop, body, shirtEnd) {
+  const rear = [3, 4, 5].includes(direction);
+  const profile = direction === 2 || direction === 6;
+  const straight = direction === 0 || direction === 4;
+  const side = (direction < 4 ? 1 : -1) * (flip ? -1 : 1);
+  const center = Math.round(
+    anchor + (straight ? 0 : side * body * (profile ? 0.09 : 0.05)),
+  );
+  const accent = rgb(look.accentColor || "#c7a14f");
+  const patch = look.patch?.[rear ? "back" : "front"];
+  const inks = look.patch?.inks.map(rgb);
+  const motif = !rear && motifPixels[look.motif];
+  const width = straight ? 16 : 12;
+  // A 16-pixel patch sits below the collar. Raise it for shorter shirts.
+  const patchTop = Math.min(47, Math.ceil(shirtEnd * 96) - 16);
+  const scale = 96 / body;
+  return (x, y, top, brightness) => {
+    const dx = Math.round((x - center) * scale),
+      u = Math.abs(dx);
+    const v = Math.round((y - headTop) * scale);
+    if (
+      !profile &&
+      top &&
+      dx >= -width / 2 &&
+      dx < width / 2 &&
+      v >= patchTop &&
+      v < patchTop + 16
+    ) {
+      const row = Math.floor((v - patchTop) / 2);
+      const col = Math.floor(((dx + width / 2) * 8) / width);
+      const column = flip ? 7 - col : col;
+      const ink = patch?.[row * 8 + column];
+      // Stitches cover internal seams, while the dyes keep the original line art.
+      if (ink && ink !== "0") return inks[Number(ink) - 1];
+      if (motif && motif[row][column] === "1") return accent;
     }
-  } else if (look.pattern === "checker" && !rear) {
-    const size = Math.max(2, body * 0.045);
-    for (let row = 0; row < 2; row++)
-      for (let column = 0; column < 3; column++)
-        if ((row + column) % 2 === 0)
-          ctx.fillRect(
-            left + column * size * 1.8,
-            shoulder + row * size * 1.5,
-            size,
-            size,
+    if (brightness < 25) return null;
+    if (!top) {
+      switch (look.bottomStyle) {
+        case "trousers":
+          return u >= 10 && u <= 11 && v < 86 && accent;
+        case "shorts":
+          return v >= 70 && v < 73 && accent;
+        case "skirt":
+          return (v === 69 || v === 72) && accent;
+        case "utility":
+          return (
+            v >= 64 &&
+            v <= 71 &&
+            u >= 6 &&
+            u <= 13 &&
+            (v <= 65 || v === 71 || u === 6 || u === 13) &&
+            accent
           );
-  } else if (look.pattern === "twoTone") {
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.28;
-    ctx.fillRect(left, waist, width * 2, body * 0.14);
-  }
-  if (look.topStyle === "hoodie") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.arc(anchor, shoulder + body * 0.02, body * 0.13, Math.PI, 0);
-    ctx.stroke();
-  } else if (look.topStyle === "jacket") {
-    ctx.globalAlpha = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(anchor, shoulder);
-    ctx.lineTo(anchor, waist);
-    ctx.stroke();
-    if (!rear) {
-      ctx.fillStyle = accent;
-      ctx.fillRect(
-        anchor - body * 0.025,
-        shoulder + body * 0.1,
-        body * 0.05,
-        body * 0.05,
-      );
-      ctx.fillRect(
-        anchor - body * 0.025,
-        shoulder + body * 0.21,
-        body * 0.05,
-        body * 0.05,
-      );
+        default:
+          return null;
+      }
     }
-  } else if (look.topStyle === "tunic") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(left * 0.99 + anchor * 0.01, waist);
-    ctx.lineTo(right * 0.99 + anchor * 0.01, waist);
-    ctx.stroke();
-  } else if (look.topStyle === "cropped") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(left, waist - body * 0.04);
-    ctx.lineTo(right, waist - body * 0.04);
-    ctx.stroke();
-  }
-  if (look.sleeves === "long") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(left + body * 0.025, shoulder + body * 0.03);
-    ctx.lineTo(left - body * 0.035, waist - body * 0.02);
-    ctx.moveTo(right - body * 0.025, shoulder + body * 0.03);
-    ctx.lineTo(right + body * 0.035, waist - body * 0.02);
-    ctx.stroke();
-  } else if (look.sleeves === "rolled") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(left - body * 0.02, shoulder + body * 0.12);
-    ctx.lineTo(left + body * 0.06, shoulder + body * 0.12);
-    ctx.moveTo(right - body * 0.06, shoulder + body * 0.12);
-    ctx.lineTo(right + body * 0.02, shoulder + body * 0.12);
-    ctx.stroke();
-  }
-  if (look.collar === "vNeck") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(anchor - body * 0.09, shoulder);
-    ctx.lineTo(anchor, shoulder + body * 0.09);
-    ctx.lineTo(anchor + body * 0.09, shoulder);
-    ctx.stroke();
-  } else if (look.collar === "high") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(anchor - body * 0.12, shoulder + body * 0.03);
-    ctx.lineTo(anchor + body * 0.12, shoulder + body * 0.03);
-    ctx.stroke();
-  }
-  if (look.motif !== "none" && !rear) {
-    const mx = anchor,
-      my = shoulder + body * 0.19,
-      radius = body * 0.045;
-    ctx.strokeStyle = accent;
-    ctx.fillStyle = accent;
-    ctx.lineWidth = Math.max(1, body * 0.014);
-    if (look.motif === "wave") {
-      ctx.beginPath();
-      ctx.moveTo(mx - radius * 1.6, my);
-      ctx.quadraticCurveTo(mx - radius * 0.7, my - radius, mx, my);
-      ctx.quadraticCurveTo(
-        mx + radius * 0.7,
-        my + radius,
-        mx + radius * 1.6,
-        my,
-      );
-      ctx.stroke();
-    } else if (look.motif === "star") {
-      polygon(
-        ctx,
-        [
-          [mx, my - radius],
-          [mx + radius * 0.35, my - radius * 0.35],
-          [mx + radius, my],
-          [mx + radius * 0.35, my + radius * 0.35],
-          [mx, my + radius],
-          [mx - radius * 0.35, my + radius * 0.35],
-          [mx - radius, my],
-          [mx - radius * 0.35, my - radius * 0.35],
-        ],
-        accent,
-        accent,
-      );
-    } else if (look.motif === "leaf") {
-      ctx.beginPath();
-      ctx.ellipse(mx, my, radius * 0.65, radius * 1.35, -0.55, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(mx - radius * 0.55, my + radius * 0.8);
-      ctx.lineTo(mx + radius * 0.55, my - radius * 0.8);
-      ctx.stroke();
-    } else if (look.motif === "moon") {
-      ctx.beginPath();
-      ctx.arc(mx, my, radius, -Math.PI * 0.8, Math.PI * 0.8);
-      ctx.stroke();
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.beginPath();
-      ctx.arc(
-        mx + radius * 0.45,
-        my - radius * 0.2,
-        radius,
-        -Math.PI * 0.8,
-        Math.PI * 0.8,
-      );
-      ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-    }
-  }
-  if (look.bottomStyle === "shorts") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(anchor, waist + body * 0.13);
-    ctx.lineTo(anchor, waist + body * 0.25);
-    ctx.stroke();
-  } else if (look.bottomStyle === "skirt") {
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(anchor - body * 0.22, hem - body * 0.06);
-    ctx.lineTo(anchor + body * 0.22, hem - body * 0.06);
-    ctx.stroke();
-  } else if (look.bottomStyle === "utility" && !rear) {
-    ctx.fillStyle = bottom;
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(
-      anchor - body * 0.24,
-      waist + body * 0.1,
-      body * 0.09,
-      body * 0.08,
-    );
-    ctx.fillRect(
-      anchor + body * 0.15,
-      waist + body * 0.1,
-      body * 0.09,
-      body * 0.08,
-    );
-  }
-  ctx.restore();
+    if (
+      look.sleeves === "long" &&
+      u >= 13 &&
+      (v === 55 || v === 56 || u === 16)
+    )
+      return accent;
+    if (look.sleeves === "rolled" && u >= 12 && v >= 45 && v <= 47)
+      return accent;
+    if (look.collar === "high" && u <= 10 && v >= 38 && v <= 40) return accent;
+    if (look.collar === "vNeck" && !rear && u <= 9 && Math.abs(u + v - 46) <= 1)
+      return accent;
+    if (
+      look.topStyle === "hoodie" &&
+      u <= 10 &&
+      Math.abs(v - 44 + u * u * 0.06) < 1.2
+    )
+      return accent;
+    if (
+      look.topStyle === "jacket" &&
+      !rear &&
+      !profile &&
+      (dx === 0 || (u <= 2 && v % 8 < 2))
+    )
+      return accent;
+    if (look.topStyle === "tunic" && v >= 58) return accent;
+    if (look.topStyle === "cropped" && v >= 54 && v <= 56) return accent;
+    if (look.pattern === "stripe" && v % 7 < 2) return accent;
+    if (
+      look.pattern === "checker" &&
+      (Math.floor(dx / 5) + Math.floor(v / 5)) % 2 === 0
+    )
+      return accent;
+    if (look.pattern === "twoTone" && v >= 51) return accent;
+    return null;
+  };
 }
 
 function headAccessories(ctx, look, head, body, direction, hairSample) {
@@ -555,6 +497,7 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
     (!look.sleeves || look.sleeves === "short") &&
     (!look.collar || look.collar === "round") &&
     (!look.motif || look.motif === "none") &&
+    !hasPatch(look.patch) &&
     !look.customTopColor &&
     !look.customBottomColor;
   if (untouched) return null;
@@ -565,6 +508,7 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
     sheet.revision,
     frame.row,
     frame.column,
+    frame.flip,
     direction,
     JSON.stringify(look),
   ].join("|");
@@ -599,11 +543,38 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
     const baseline = sheet.baselines?.[index] ?? sheet.footY;
     const headTop =
       sheet.headTops?.[index] ?? sheet.labelTop ?? baseline - body;
-    const mounted = ["surf", "bike", "fish-surf", "ride"].includes(
-      sheet.action,
-    );
+    const mounted =
+      ["surf", "bike", "fish-surf", "ride", "water-ride"].includes(
+        sheet.action,
+      ) || sheet.id.endsWith("-fish-surf");
     const dress = ["mi-shell", "fallyn"].includes(owner);
     const rear = [3, 4, 5].includes(direction);
+    const longHair = dress || owner === "ezra";
+    const shirtEnd =
+      look.topStyle === "tunic"
+        ? 0.68
+        : look.topStyle === "cropped"
+          ? 0.595
+          : dress
+            ? 0.61
+            : 0.65;
+    const detail = fabric(
+      look,
+      direction,
+      frame.flip,
+      anchor,
+      headTop,
+      body,
+      shirtEnd,
+    );
+    const topFinish =
+      look.topStyle === "classic"
+        ? tops[look.top]?.detail
+        : topStyles[look.topStyle]?.detail;
+    const bottomFinish =
+      look.bottomStyle === "original"
+        ? bottoms[look.bottom]?.detail
+        : bottomStyles[look.bottomStyle]?.detail;
     const topColor = rgb(look.customTopColor || tops[look.top]?.color),
       bottomColor = rgb(look.customBottomColor || bottoms[look.bottom]?.color);
     const hairColor = rgb(hairColors[look.hairColor]?.color);
@@ -627,11 +598,11 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
           rel = (y - headTop) / body;
         const hair =
           (rel < 0.32 ||
-            (["mi-shell", "ezra", "fallyn"].includes(owner) &&
+            (longHair &&
               rel < 0.58 &&
-              Math.abs(x - anchor) > body * 0.15)) &&
+              (rear || Math.abs(x - anchor) > body * 0.15))) &&
           isHair(r, g, b, owner) &&
-          (rel < 0.17 || (rear && rel < 0.3) || !isSkin(r, g, b));
+          (rel < 0.17 || rear || !isSkin(r, g, b));
         if (hair) {
           hairCount++;
           hairSum[0] += r;
@@ -648,23 +619,26 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
             Math.abs(x - anchor) > body * 0.2 ||
             (dress && rel > 0.76)) &&
           !(owner === "fitzgerald" && rel > 0.62);
-        if (rel < 0.34 || bareSkin) continue;
-        if (rel < 0.61)
+        if (
+          rel < 0.37 ||
+          bareSkin ||
+          rel >= (dress ? 0.77 : mounted ? 0.76 : 0.93)
+        )
+          continue;
+        if (rel < 0.45 && isSkin(r, g, b)) continue;
+        const top = rel < shirtEnd;
+        const brightness = Math.max(r, g, b);
+        const ink = detail(x, y, top, brightness);
+        if (ink) {
+          // Keep bright stitches legible even on very dark fabrics.
+          const light = 0.84 + brightness / 1000;
+          for (let c = 0; c < 3; c++) pixels[i + c] = clamp(ink[c] * light);
+        } else
           shadePixel(
             pixels,
             i,
-            topColor,
-            topStyles[look.topStyle]?.detail || tops[look.top]?.detail,
-            y,
-            body,
-          );
-        else if (rel < (dress ? 0.79 : 0.94) && (!mounted || rel < 0.76))
-          shadePixel(
-            pixels,
-            i,
-            bottomColor,
-            bottomStyles[look.bottomStyle]?.detail ||
-              bottoms[look.bottom]?.detail,
+            top ? topColor : bottomColor,
+            top ? topFinish : bottomFinish,
             y,
             body,
           );
@@ -682,8 +656,6 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
       frame.flip ? (8 - direction) % 8 : direction,
       hairSample,
     );
-    if (typeof ctx.save === "function")
-      garmentDetails(ctx, look, anchor, headTop, body, rear);
     const styled = {
       image: canvas,
       sheet: {

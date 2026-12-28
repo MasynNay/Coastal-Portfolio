@@ -1,12 +1,18 @@
 # Coastal Portfolio roadmap
 
-## Paused state
+## Portfolio and résumé
 
 The homepage, both design studies, desktop profile and island About room use the same career record. The résumé works in the browser, desktop and island. Its skill buttons show examples from past work while keeping the full job history visible. The one-page PDF is kept alongside the shared website data.
 
 Mountain Medical is now the current role shown throughout the portfolio. Syracuse City ended December 24, 2026. Career-content changes are intentionally paused here. Add new Mountain Medical examples only after Masyn confirms the work, tools and outcomes. Use a fresh PDF when the history changes.
 
-The Game Mode wardrobe now has a complete first-generation outfit designer. Visitors can mix the existing illustrated character base with garment silhouettes, custom top/bottom/trim colors, patterns, sleeve and collar details, creator motifs, hair, hats and accessories, preview the result across movement directions and actions, and save up to eight named looks per character. Saved looks are sanitized, device-local and included in island backups. The authored sprite animation remains the source of truth, so designs do not create a separate animation set or break existing movement.
+## Game Mode wardrobe
+
+Open **Choose character → Open Wardrobe** anywhere on the island, or use the cabinet in the Resume room. Design a look with clothing colors, details and accessories. In **Draw**, use separate 8×8 grids on the front and back of a top. The two sides share three inks. Use a stamp or paint by hand with a mouse, touch or the arrow keys and Space. A drag counts as one undo step. Fill, mirror, flip and rotate help with symmetrical designs.
+
+**Wear This Look** equips the current design. **Save Look** keeps a named copy. Each explorer has eight slots in this browser. An occupied closet requires an explicit update or deletion. **Saved** shows outfit previews and lets you try clothes or reuse patches from another explorer. **Inventory → Save Backup** includes both equipped and named designs.
+
+The artist’s original character frames determine the shape of each garment. Long hair can cover a back design, and edge-on views hide patches. The next art pass should check the collar, waist, hands and hair against each character’s front and rear idle, walking, running and climbing poses.
 
 ## Next release
 
@@ -18,12 +24,15 @@ The Game Mode wardrobe now has a complete first-generation outfit designer. Visi
 
 ## Future experiments
 
-- Polish the outfit designer visually: add a richer garment palette, more silhouette-specific details, and optional creator guidance while preserving the current saved-look format.
-- Add a dedicated “new garment” workshop for layered accessories and creator-authored decals after the current design controls have been playtested on desktop and touch devices.
+- Give the wardrobe its own fitting room with a full-length mirror, a clothing rail and warm or cool lighting. Keep the character-menu shortcut.
+- Try a downloadable outfit card with a front and rear preview. Include only the outfit and its name, so sharing a design never requires handing over an island backup.
+- Award optional stamp designs for visiting island landmarks. Keep every drawing tool available from the start.
 - Let visitors collect project stamps and make a local postcard with the public links from their tour. Include an accessible text version and keep personal game saves out of the export.
 - Offer a short hiring-manager view with two verified examples, the one-page download and a route back to the full portfolio. Measure success by keyboard steps and time to reach the PDF.
 - Check the rendered résumé against the PDF on each update. Compare employer order, dates, links and page count, and flag differences before deployment.
 
 ## Regression checks
+
+Draw different front and back patches, undo a drag, equip the look, then switch characters and reload. Borrow a patch without changing the source. Confirm a full closet keeps its oldest entry. Round-trip an island backup and compare the drawings and ink colors. Repeat the grid and save flow at phone width.
 
 Run the full React suite, formatting, lint and production build. Verify the downloaded PDF, phone layout, reduced motion, keyboard skill selection, desktop profile and both island rooms. Check that the archived portfolio leads back to the live résumé.
