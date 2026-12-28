@@ -13,36 +13,13 @@ export const profile = {
     "Group Policy, BitLocker, Sophos firewalls, DNS, TCP/IP, Mosyle MDM and VMware",
 };
 
-// Midnight in Murray on January 4 is MST. Use the same instant in every visitor's time zone.
-export const startTime = Date.parse("2027-01-04T00:00:00-07:00");
-const nextRole = {
+const currentRole = {
   employer: "Mountain Medical",
   title: "IT Physician Specialist",
   location: "Murray, UT",
   bullets: [],
+  dates: "December 27, 2026 – Present",
 };
-
-export function careerAt(now) {
-  const started = now >= startTime;
-  const { employer, title } = nextRole;
-  const position = `${title} at ${employer}`;
-  const announcement = started
-    ? `I’m an ${position} in Murray, Utah.`
-    : `On January 4, 2027, I’ll join ${employer} in Murray, Utah, as an ${title}.`;
-  return {
-    started,
-    headline: started ? position : `Incoming ${position}`,
-    introduction: `${announcement} I previously worked as an IT Technician at Syracuse City, where I built PowerShell tools and planned the technology for Fire Station 32. Before that, I supported clinical staff at Davis Hospital.`,
-    rotatingTitle: started ? `An ${title}` : "An IT Professional",
-    experience: [
-      {
-        ...nextRole,
-        dates: started ? "January 4, 2027 – Present" : "Starts January 4, 2027",
-      },
-      ...pastRoles,
-    ],
-  };
-}
 
 // Tie each skill to a specific example. A newly accepted role has no implied duties.
 const pastRoles = [
@@ -117,6 +94,14 @@ const pastRoles = [
     ],
   },
 ];
+
+export const career = {
+  headline: "IT Physician Specialist at Mountain Medical",
+  introduction:
+    "I’m an IT Physician Specialist at Mountain Medical in Murray, Utah. I previously worked as an IT Technician at Syracuse City, where I built PowerShell tools and planned the technology for Fire Station 32. Before that, I supported clinical staff at Davis Hospital.",
+  rotatingTitle: "An IT Physician Specialist",
+  experience: [currentRole, ...pastRoles],
+};
 
 export const skillExamples = new Map();
 for (const job of pastRoles) {

@@ -50,7 +50,7 @@ Game Mode is a visual experience; it is not a screen-reader equivalent of the po
 
 ## Where to edit things
 
-See the [portfolio roadmap](ROADMAP.md) for upcoming improvements and acceptance checks. Employment history and supporting skill examples live in `src/data/resume.js`. The shared `useCareer` hook keeps open views current. When the timeline changes, update the one-page download in `public/Masyn_Nay_Professional_Resume.pdf` and the description in `public/index.html` together.
+See the [portfolio roadmap](ROADMAP.md) for upcoming improvements and acceptance checks. Employment history and supporting skill examples live in `src/data/resume.js`. When the timeline changes, update the one-page download in `public/Masyn_Nay_Professional_Resume.pdf` and the description in `public/index.html` together.
 
 | Location                      | Responsibility                                                                                               |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
