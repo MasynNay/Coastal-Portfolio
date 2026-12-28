@@ -147,6 +147,18 @@ function fabric(look, direction, flip, shirtEnd, fit) {
       return accent;
     if (look.topStyle === "tunic" && v >= 58) return accent;
     if (look.topStyle === "cropped" && v >= 54 && v <= 56) return accent;
+    if (look.pattern === "pinstripe" && u % 5 === 0) return accent;
+    if (
+      look.pattern === "argyle" &&
+      (Math.abs((u % 12) - 6) + Math.abs((v % 16) - 8) * 0.75 < 4 ||
+        (u + v) % 12 === 0)
+    )
+      return accent;
+    if (
+      look.pattern === "tide" &&
+      (v + [0, 1, 2, 2, 1, 0, -1, -2, -2, -1][u % 10]) % 9 < 2
+    )
+      return accent;
     if (look.pattern === "stripe" && v % 7 < 2) return accent;
     if (
       look.pattern === "checker" &&

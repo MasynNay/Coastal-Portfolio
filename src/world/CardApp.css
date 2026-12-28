@@ -1,12 +1,12 @@
 /* Card app layout: one scrolling content area and a persistent, separate dock.
    Scoped to card panels so the field guide and room dialogs keep their layout. */
-.world-dialog.world-cards-dialog {
+.world-dialog.world-cards-dialog.world-dialog-wide {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  height: min(850px, 90dvh);
-  max-height: 90dvh;
-  width: min(860px, 100%);
+  height: min(944px, 94dvh);
+  max-height: 94dvh;
+  width: min(1040px, 100%);
 }
 .world-dialog.world-cards-dialog > header {
   flex: none;
@@ -39,320 +39,804 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 24px;
+  padding: 14px 20px max(14px, env(safe-area-inset-bottom));
   scrollbar-gutter: stable;
 }
-.world-cards-dialog .card-app button {
-  min-height: 44px;
+
+.world-cards-dialog .card-app {
+  font:
+    14px/1.35 system-ui,
+    sans-serif;
+  color: #f8edd7;
+  background:
+    radial-gradient(ellipse at top, #31505766, transparent 75%),
+    repeating-linear-gradient(90deg, #102932 0 1px, #122e36 1px 3px);
 }
-.world-cards-dialog .card-app .card-inventory-link {
-  display: block;
-  font-size: 13px;
-  padding: 8px 12px;
-  margin: 0 0 12px;
-  background: transparent;
-  border-color: #adcac236;
+.card-app img {
+  -webkit-user-drag: none;
 }
-.world-cards-dialog .card-app-nav {
+.world-cards-dialog .card-app button,
+.card-app input,
+.card-app select {
+  border: 1px solid #c5d7d13b;
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 8px;
+  background: #203c44;
+  padding: 6px 12px;
+  font:
+    600 13px/1.2 system-ui,
+    sans-serif;
+  color: #f4f2da;
+}
+.card-app select,
+.card-app input {
+  width: 100%;
+  background: #10242c;
+  color-scheme: dark;
+}
+.card-app input::placeholder {
+  color: #bed2ca;
+}
+.world-cards-dialog .card-app button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.world-cards-dialog .card-app button:enabled:hover {
+  border-color: #ffd997;
+}
+.world-cards-dialog .card-app :focus-visible {
+  outline: 3px solid #ffba55;
+  outline-offset: 1px;
+  z-index: 4;
+}
+.world-cards-dialog
+  .card-app
+  button:is([aria-current], .world-primary, [aria-pressed="true"]) {
+  background: #f5cd87;
+  color: #102938;
+  border-color: #ffe8af;
+}
+.card-dock {
+  display: flex;
+  align-items: center;
+  background: #142730;
+  border-bottom: 1px solid #52757a;
+  padding: 6px 18px;
+  gap: 10px;
+}
+.card-app-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  flex: none;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  padding: 8px 16px max(8px, env(safe-area-inset-bottom));
-  border-top: 1px solid #9dc3b52e;
-  background: #14292e;
+  width: min(484px, 100%);
+  margin: auto;
+  padding-right: 60px;
+}
+.card-app-nav svg {
+  width: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
 }
 .world-cards-dialog .card-app-nav button {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  border: 0;
-  background: transparent;
-  color: #b3cbc8;
-  font-size: 12px;
-  line-height: 1.3;
-}
-.world-cards-dialog .card-app-nav button[aria-current] {
-  background: #365853;
-  color: #efffe7;
-}
-.world-cards-dialog .card-app-nav svg {
-  width: 23px;
-  height: 23px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-.world-cards-dialog .card-app-nav b {
-  display: inline-block;
-  margin-left: 6px;
-  background: #b6d4af;
-  color: #162f2b;
-  border-radius: 12px;
-  padding: 1px 6px;
-  font-size: 10px;
-}
-.world-cards-dialog .card-shop-heading h3 {
-  margin: 0 !important;
-}
-.world-cards-dialog .card-shop-heading p {
-  margin: 5px 0 16px;
-  color: #b5cdc5;
-}
-.world-cards-dialog .card-shop-feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  border: 1px solid #a7c3b533;
-  border-radius: 20px;
-  padding: 26px;
-  background: radial-gradient(ellipse at 30% 30%, #3c6659, #172d35 78%);
-  touch-action: pan-y;
-}
-.world-cards-dialog .card-shop-art {
-  width: min(100%, 230px);
-  margin: auto;
-}
-.world-cards-dialog .card-shop-details {
-  text-align: left;
-}
-.world-cards-dialog .card-shop-details h3 {
-  font-size: 24px;
-  line-height: 1.2;
-}
-.world-cards-dialog .card-shop-details small {
-  color: #d8d8a9;
-}
-.world-cards-dialog .card-shop-details p {
-  color: #bdcec9;
-  line-height: 1.5;
-}
-.world-cards-dialog .card-shop-details > span {
-  display: block;
-  font-size: 12px;
-  color: #bbd0c7;
-}
-.world-cards-dialog .card-shop-details > button {
-  width: 100%;
-  margin-top: 18px;
-}
-.world-cards-dialog .card-page-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  max-width: 400px;
-  margin: 14px auto 0;
 }
-.world-cards-dialog .card-page-controls > button {
-  width: 46px;
-  flex: none;
-}
-.world-cards-dialog .card-page-dots {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-}
-.world-cards-dialog .card-page-dots button {
-  border: 0;
-  background: none;
-  padding: 0;
-  width: 32px;
-  min-width: 0;
-}
-.world-cards-dialog .card-page-dots span {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #658780;
-  margin: auto;
-}
-.world-cards-dialog .card-page-dots [aria-pressed="true"] span {
-  width: 18px;
-  border-radius: 5px;
-  background: #d1e3af;
-}
-.world-cards-dialog .card-shop-notice {
-  min-height: 2.8em;
-  color: #d5e4c5;
-  font-size: 13px;
-  margin: 10px 0 0;
-  line-height: 1.4;
-}
-.world-cards-dialog .card-app .pack-bag-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.world-cards-dialog .card-app .pack-bag-grid .booster-art {
-  max-width: 140px;
-}
-.world-cards-dialog .card-app .pack-bag-grid > button {
-  padding: 12px;
-}
-.world-cards-dialog .card-app .pack-bag-grid > button > strong {
-  line-height: 1.3;
-}
-.world-cards-dialog .card-app .pack-bag-grid > button:disabled {
-  opacity: 0.5;
-}
-.world-cards-dialog .card-resume {
-  width: 100%;
-}
-.world-cards-dialog .card-save-info,
-.world-cards-dialog .card-binder-filters {
-  border: 1px solid #a8c1b633;
-  border-radius: 12px;
-  padding: 12px;
-  text-align: left;
-  font-size: 13px;
-  margin: 14px 0;
-}
-.world-cards-dialog .card-save-info summary,
-.world-cards-dialog .card-binder-filters summary {
-  cursor: pointer;
-  min-height: 22px;
-}
-.world-cards-dialog .card-binder-filters .album-filters {
-  margin-top: 12px;
-}
-.world-cards-dialog .card-app .album-progress {
-  padding: 12px 16px;
-  margin: 0 0 14px;
-}
-.world-cards-dialog .card-app .album-progress h3 {
-  font-size: 20px;
-  margin: 0 0 8px;
-}
-.world-cards-dialog .card-app .album-progress progress {
-  display: block;
-  height: 8px;
-}
-.world-cards-dialog .card-search {
-  display: block;
-  text-align: left;
-  font-size: 12px;
-  color: #bfd4c9;
-}
-.world-cards-dialog .card-search input {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin: 4px 0 0;
-  border: 1px solid #94b8ad66;
-  border-radius: 12px;
-  background: #1c3338;
-  color: #f0f5ee;
-  padding: 10px 12px;
-  font-size: 16px;
-}
-.world-cards-dialog .card-search input::placeholder {
-  color: #b4c9c4;
-}
-.world-cards-dialog .card-app .album-view-controls {
-  margin: 12px 0;
-  gap: 6px;
-  flex-wrap: nowrap;
-}
-.world-cards-dialog .card-app .album-view-controls button {
-  min-width: 0;
-  font-size: 12px;
-  padding: 8px 4px;
-}
-.world-cards-dialog .card-app .card-album-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-.world-cards-dialog .card-app .card-album-grid > button {
-  padding: 6px;
-  min-width: 0;
-}
-.world-cards-dialog .card-app .tcg-card figcaption {
-  gap: 3px;
-  padding: 8px 2px;
-}
-.world-cards-dialog .card-app .tcg-card figcaption small {
+.card-app-nav b {
+  margin-left: 5px;
+  border-radius: 20px;
+  background: #c2e6de;
+  color: #14333c;
+  padding: 2px 6px;
   font-size: 11px;
 }
-.world-cards-dialog .card-app .locked-card {
-  min-height: 0;
+.world-cards-dialog .card-app .card-inventory-link {
+  background: transparent;
+  border-color: transparent;
+  display: block;
+  padding: 4px 6px;
+  color: #bbdcd8;
 }
-.world-cards-dialog .card-load-more {
-  width: 100%;
-  margin-top: 18px;
+.card-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  font-size: 13px;
 }
-.world-cards-dialog .card-inspection-screen {
-  outline: none;
+.world-cards-dialog .card-page-controls button {
+  font-size: 20px;
+  line-height: 1;
+  min-width: 40px;
 }
-.world-cards-dialog .card-app .album-inspection {
-  width: min(300px, 76vw, calc((100dvh - 350px) * 63 / 88));
-  margin: 0 auto;
+.card-set-search,
+.album-filters,
+.binder-bar {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  max-width: 850px;
+  margin: 0 auto 10px;
+}
+.card-shop-feature {
+  --rim: #a73531;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  grid-template-areas: "header header" "window keys" "tray shelves";
+  gap: 14px;
+  max-width: 850px;
+  margin: auto;
+  padding: 19px 22px 24px;
+  border-radius: 22px 22px 14px 14px;
+  background:
+    linear-gradient(100deg, #e9654d66, transparent 47%),
+    linear-gradient(#bd443a, #8f302e);
+  box-shadow:
+    inset 0 3px 2px #ffd8bbab,
+    inset 0 -7px #69242a,
+    inset 0 -9px 2px #f7a18455,
+    inset 0 0 0 2px #762b30,
+    0 12px 20px #0004;
+}
+.vend-marquee {
+  grid-area: header;
+  position: relative;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(#ffeebb88 0 2px, transparent 2px 4px), #fff2c0;
+  color: #8f302b;
+  font:
+    bold italic clamp(21px, 3.5dvh, 34px) / 1.35 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  box-shadow:
+    0 2px 1px #ffe1aca8,
+    inset 0 2px 9px #873d19;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.vend-marquee span {
+  font-size: 0.6em;
+}
+.vend-glass {
+  grid-area: window;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  overflow: hidden;
+  border: 6px solid #253239;
+  border-radius: 9px;
+  background: #132329;
+  box-shadow:
+    0 1px 2px #ffbb9b,
+    0 -3px 2px #47191c,
+    inset 0 2px 15px #0c1d24;
   touch-action: pan-y;
+  user-select: none;
 }
-.world-cards-dialog .card-app .album-inspection .tcg-card-face {
-  max-height: calc(100dvh - 330px);
+.vend-glass:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    122deg,
+    #d9fffc18 0 14%,
+    #f0fff91f 14.2% 18%,
+    transparent 18.2% 65%,
+    #f0ffff1a 65.2% 73%,
+    transparent 73.2%
+  );
+  box-shadow: inset 0 0 17px #0007;
+  pointer-events: none;
 }
-.world-cards-dialog .card-app .album-inspection .tcg-card-face > img {
-  object-fit: contain;
+.world-cards-dialog .card-app .vend-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0 0;
+  background: linear-gradient(
+    #dbfcff,
+    #29474d 5%,
+    #16262d 20%,
+    #305158 83%,
+    #101c25 85%
+  );
+  color: #f7f2db;
 }
-.world-cards-dialog .card-app .album-inspection .missing-card-detail {
-  min-height: 300px;
+.world-cards-dialog .card-app .vend-slot[aria-pressed="true"] {
+  background: linear-gradient(
+    #ffefaa,
+    #67533d 7%,
+    #27343c 25%,
+    #74573e 82%,
+    #101c25 84%
+  );
+  box-shadow: inset 0 0 0 2px #ffd16e;
+}
+.vend-slot > .booster-art,
+.vend-drop {
+  width: min(75%, clamp(57px, calc((94dvh - 394px) / 3), 132px));
+  transition: transform 0.22s;
+}
+.vend-slot:hover > .booster-art {
+  transform: translateY(-4px);
+}
+.vend-slot > span {
+  z-index: 1;
+  width: 100%;
+  background: linear-gradient(#68777c 0 7%, #223239 9%, #132126);
+  padding: 7px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 12px;
+  color: #fff6de;
+}
+.vend-slot > span b {
+  background: #ece5d0;
+  color: #132126;
+  letter-spacing: 0.04em;
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 6px;
+}
+.vend-slot[aria-pressed="true"] > span b {
+  background: #ffcb60;
+  box-shadow: 0 0 8px #ffc374aa;
+}
+.coil {
+  position: absolute;
+  bottom: 34px;
+  width: 80%;
+  height: 16%;
+  border-radius: 50%;
+  border: 4px solid #1a2226;
+  border-top-color: transparent;
+  box-shadow:
+    0 3px 0 #b6c8c6,
+    0 5px 0 #202b32,
+    0 6px 0 #819798,
+    0 9px 6px #000b;
+  transform: rotate(-6deg);
+}
+.coil.turning {
+  animation: coil 0.4s ease-out;
+}
+.vend-drop {
+  position: absolute;
+  bottom: 32px;
+  animation: vend 0.6s ease-in both;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes vend {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: scale(1.12) rotate(-5deg);
+  }
+  100% {
+    transform: translateY(280%) rotate(20deg);
+  }
+}
+@keyframes coil {
+  50% {
+    transform: translateY(-12px) rotate(11deg);
+  }
+}
+.card-shop-details {
+  grid-area: keys;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: 15px;
+  background: linear-gradient(120deg, #374b51, #1d2d35);
+  box-shadow:
+    0 2px #f79274,
+    inset 0 0 0 2px #142932;
+  border-radius: 10px;
+  padding: 15px;
 }
-.world-cards-dialog .card-gesture-hint {
+.vend-display {
+  min-width: 0;
+  padding: 17px 7px;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(#203a3511 0 1px, #0002 1px 2px), #102a26;
+  color: #b5f6ba;
+  box-shadow:
+    inset 0 4px 10px #0009,
+    0 1px #a1b4b2;
+  font: 12px/1.4 monospace;
+}
+.vend-display small {
+  font: 700 11px/1.4 monospace;
+  letter-spacing: 0.085em;
+  color: #ffdf96;
+}
+.world-cards-dialog .vend-display h3 {
+  font: bold 20px/1.1 monospace;
+  color: inherit;
+  margin: 9px auto;
+  overflow-wrap: anywhere;
+}
+.vend-keys {
+  display: grid;
+  gap: 14px;
+}
+.world-cards-dialog .vend-keys button {
+  background: #e3e2d4;
+  color: #132832;
+  box-shadow:
+    0 4px #87897e,
+    0 7px 6px #0007,
+    inset 0 2px #fff8;
+  min-height: 44px;
+  font-size: 14px;
+}
+.world-cards-dialog .vend-keys button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.vend-vents {
+  height: 28px;
+  margin-top: 6px;
+  background: repeating-linear-gradient(
+    #0f2228 0 3px,
+    #678087 3px 4px,
+    transparent 4px 7px
+  );
+}
+.vend-tray {
+  grid-area: tray;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+  border: 5px solid #263037;
+  border-radius: 7px;
+  background: linear-gradient(#07171c, #152e36);
+  box-shadow:
+    0 2px #eb7961,
+    inset 0 9px 7px #0009;
+  letter-spacing: 0.08em;
+  color: #c3c9be;
   font-size: 12px;
-  color: #b5cdc4;
-  margin: 10px 0;
 }
-.world-cards-dialog .card-app .pack-reveal-stage {
-  padding: 0;
+.world-cards-dialog .vend-tray button {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: center;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #ffdb8f;
+  min-height: 48px;
 }
-.world-cards-dialog .card-app .pack-reveal-stage > p {
-  margin: 6px 0;
+.vend-tray .booster-art {
+  width: 32px;
+  margin: -10px 0;
+  transform: rotate(68deg);
+  animation: pickup 0.8s ease-out both;
+}
+@keyframes pickup {
+  0%,
+  64% {
+    transform: translateY(-180%) rotate(28deg);
+  }
+  87% {
+    transform: translateY(16%) rotate(75deg);
+  }
+}
+.vend-shelves {
+  grid-area: shelves;
+}
+.card-bag,
+.quick-reveal {
+  max-width: 890px;
+  margin: auto;
+}
+.pack-bag-grid,
+.quick-card-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+  justify-content: center;
+}
+.pack-bag-item {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  border-radius: 12px;
+  background: #0b1d2559;
+  padding: 10px;
+}
+.world-cards-dialog .pack-bag-item button:first-child {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 2px;
+  border: 0;
+  background: transparent;
+}
+.pack-bag-item .booster-art {
+  width: min(132px, 85%);
+  transition: transform 0.3s;
+}
+.pack-bag-item button:hover .booster-art {
+  transform: translateY(-5px) rotate(3deg);
+}
+.pack-bag-item span,
+.card-save-info {
+  font-size: 12px;
+  color: #93d4c7;
+}
+.card-resume,
+.card-save-info {
+  margin: 16px auto;
+  cursor: pointer;
+}
+.quick-card-grid > div {
+  animation: place-card 0.32s var(--reveal-delay) both;
+}
+@keyframes place-card {
+  from {
+    transform: translateY(12px) rotate(-4deg);
+    opacity: 0;
+  }
+}
+.quick-card-grid .tcg-card {
+  max-width: 212px;
+  margin: auto;
+}
+.quick-reveal .card-reveal-actions {
+  position: sticky;
+  bottom: 0;
+  background: #142831;
+  padding: 9px;
+  border-radius: 12px;
+}
+.pack-sample {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 50px auto 42px;
+}
+.pack-sample .booster-art {
+  width: min(24vw, 148px);
+  transform: rotate(-16deg);
+  margin-right: -3%;
+}
+.pack-sample .booster-art:last-child {
+  transform: rotate(16deg);
+  margin: 0 0 0 -3%;
+}
+.pack-sample .booster-art:nth-child(2) {
+  transform: translateY(-10%);
+  z-index: 1;
+  margin: 0;
+}
+.card-empty {
+  padding: 20px;
+}
+.binder-bar {
+  grid-template-columns: 1fr 18% auto;
+}
+.album-progress {
+  display: grid;
+  gap: 5px;
+  text-align: left;
   font-size: 13px;
 }
-.world-cards-dialog .card-app .pack-reveal-stage .reveal-card-button {
-  width: min(260px, 62vw, calc((100dvh - 300px) * 63 / 88));
-  margin: 10px auto;
-  touch-action: pan-y;
+.album-progress progress {
+  height: 6px;
+  width: 95%;
+  accent-color: #edc16f;
 }
-.world-cards-dialog .card-app .pack-reveal-stage .tcg-card-face,
-.world-cards-dialog .card-app .island-card-back {
-  max-height: calc(100dvh - 360px);
-  min-height: 0;
+.album-view-controls {
+  display: flex;
+  gap: 5px;
 }
-.world-cards-dialog .card-app .island-card-back {
-  aspect-ratio: 63/88;
-  height: auto;
+.world-cards-dialog .album-view-controls button {
+  font-size: 12px;
+  padding: 5px 9px;
 }
-.world-cards-dialog .card-app .reveal-card-button figcaption {
-  display: none;
+.album-filters {
+  grid-template-columns: 2fr 1fr 1fr;
 }
-.world-cards-dialog .card-app .card-reveal-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  max-width: 450px;
+.binder-book {
+  --spine: 5.2%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  perspective: 1500px;
+  width: clamp(460px, min(100%, (94dvh - 322px) * 1.54), 890px);
   margin: 14px auto;
+  gap: var(--spine);
+  padding: 2%;
+  background:
+    radial-gradient(#c2ffff19 0.8px, transparent 1px) 0 0/3px 3px,
+    linear-gradient(96deg, #3d7478, #183e4a 48%, #173946 52%, #32566a);
+  box-shadow:
+    inset 0 0 0 2px #568487,
+    inset 0 -6px #0e262b,
+    0 10px 20px #04121980;
+  border-radius: 14px;
+  touch-action: pan-y;
+  user-select: none;
 }
-.world-cards-dialog .card-app .sealed-booster {
-  width: min(235px, 66vw, 37dvh);
+.binder-book:before {
+  content: "";
+  position: absolute;
+  inset: 6px 6px 9px;
+  border: 1px dashed #e9c490a6;
+  border-radius: 10px;
+  pointer-events: none;
 }
-.world-cards-dialog .card-app .tear-stage {
-  padding: 0;
+.binder-spine {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: 50%;
+  width: var(--spine);
+  transform: translateX(-50%);
+  top: 3%;
+  bottom: 4%;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    #081721,
+    #526160 12%,
+    #d7ddd2 20%,
+    #969d91 32%,
+    #4d5d62 55%,
+    #a0a69b 80%,
+    #182d35
+  );
+  box-shadow: 0 5px 6px #000b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
 }
-/* Phone and tablet app shell respects browser bars and notches. Horizontal
-   scrolling belongs only to deliberate gestures, never the entire modal. */
+.binder-spine i {
+  position: relative;
+  width: 150%;
+  height: 2.8%;
+  border-radius: 18px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 47%,
+      #1f303b 49%,
+      #fff9 52%,
+      transparent 54%
+    ),
+    linear-gradient(
+      #1c313c,
+      #e2e6dd 20%,
+      white 30%,
+      #a6a8a0 53%,
+      #475356 75%,
+      #172228
+    );
+  box-shadow:
+    0 4px 4px #0009,
+    0 -1px #fff8;
+}
+.binder-sheet {
+  flex: 1;
+  min-width: 0;
+  padding: 1.2% 1.8%;
+  border-radius: 6px;
+  background: linear-gradient(
+    100deg,
+    #c0ccca,
+    #82999b 4%,
+    #c0cdcd 10%,
+    #91a5aa
+  );
+  box-shadow:
+    0 2px #49595e,
+    0 4px #e0e4dd,
+    0 6px #697675,
+    0 9px 9px #0006;
+}
+.binder-sheet[data-turn="true"] {
+  animation: turn-leaf 0.46s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transform-origin: left center;
+}
+.binder-book[data-single="false"] .binder-sheet[data-back="true"] {
+  transform-origin: right center;
+  --turn: 1;
+}
+@keyframes turn-leaf {
+  from {
+    transform: rotateY(calc(var(--turn, -1) * 82deg));
+    filter: brightness(0.5);
+  }
+}
+.card-album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 2% 2.5%;
+  aspect-ratio: 0.73;
+}
+.world-cards-dialog .card-app .card-album-grid > * {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #efffff82;
+  border-top-color: #405966;
+  border-radius: 4px;
+  background: linear-gradient(142deg, #223842, #10212d);
+  padding: 3%;
+  box-shadow:
+    inset 0 0 0 2px #4d6976,
+    inset 0 0 12px #06111dcc,
+    0 1px #405363;
+  color: #dde7df;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+.card-album-grid > *:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 1px 2px 1px #ebffff6b,
+    inset -1px -2px 1px #fff3;
+  background: linear-gradient(
+    132deg,
+    #cdf7ff17,
+    transparent 38%,
+    #b5dfff12 39%,
+    transparent 70%
+  );
+}
+.card-album-grid > button:hover:after {
+  background: linear-gradient(138deg, #fff4, transparent 65%);
+}
+.card-album-grid .tcg-card-face {
+  width: 100%;
+}
+.card-album-grid .island-card {
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  font-size: 10px;
+}
+.missing-card-slot > span {
+  display: grid;
+  gap: 7cqw;
+  padding: 5%;
+  font:
+    600 11cqw/1.15 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+.missing-card-slot small {
+  font: 500 9cqw/1.1 monospace;
+  letter-spacing: 0;
+}
+.missing-card-slot strong:before,
+.sleeve-empty:before {
+  content: "✧";
+  display: block;
+  font:
+    normal 32cqw/1 Georgia,
+    serif;
+  opacity: 0.45;
+  margin-bottom: 7cqw;
+}
+.sleeve-empty:before {
+  opacity: 0.13;
+  margin: 0;
+}
+.quantity,
+.binder-star {
+  position: absolute;
+  z-index: 1;
+  font: bold 11px/1.1 system-ui;
+  color: #102c39;
+  background: #f8d886;
+  border-radius: 5px;
+  padding: 3px;
+  bottom: 4%;
+  right: 5%;
+}
+.binder-star {
+  bottom: auto;
+  right: auto;
+  left: 4%;
+  top: 3%;
+}
+.sleeve-note {
+  position: absolute;
+  inset: auto 50% 50% auto;
+  transform: translate(50%, 50%) rotate(-3deg);
+  width: min(76%, 270px);
+  background: #ffefc4;
+  color: #202d31;
+  box-shadow: 0 6px 15px #0008;
+  padding: 22px;
+  z-index: 3;
+}
+.sleeve-note button {
+  display: block;
+  margin: 12px auto 0;
+}
+.binder-pages {
+  margin-top: 14px;
+}
+.binder-pages input {
+  width: 66px;
+  padding: 4px;
+  text-align: center;
+}
+.card-inspection-screen {
+  outline: 0;
+}
+.card-inspection-screen .card-inventory-link {
+  float: left;
+}
+.card-inspection-screen .card-favorite {
+  display: block;
+  margin-left: auto;
+}
+.album-inspection {
+  clear: both;
+  margin-top: 12px;
+  min-height: 38dvh;
+}
+.album-inspection figcaption {
+  gap: 2px;
+  padding: 8px 0;
+}
+.missing-card-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 5px double #bdb390;
+  border-radius: 18px;
+  aspect-ratio: 63/88;
+  background: #18303e;
+  padding: 15px;
+}
+.missing-card-detail > span {
+  font-size: 48px;
+  color: #ffcf89;
+}
 @media (max-width: 900px) {
   .world-scrim:has(.world-cards-dialog) {
     padding: 0;
   }
-  .world-dialog.world-cards-dialog {
+  .world-dialog.world-cards-dialog.world-dialog-wide {
     height: 100dvh;
     max-height: 100dvh;
     width: 100%;
@@ -361,122 +845,204 @@
     border: 0;
   }
   .world-dialog.world-cards-dialog > header {
-    padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+    padding: max(6px, env(safe-area-inset-top)) 14px 6px;
   }
   .world-dialog.world-cards-dialog > header h2 {
-    font-size: 20px;
+    font-size: 19px;
   }
   .world-cards-dialog .card-app-main {
-    padding: 14px 16px;
+    padding: 10px 10px max(14px, env(safe-area-inset-bottom));
     scrollbar-gutter: auto;
   }
+  .binder-bar {
+    grid-template-columns: 1fr 43%;
+  }
+  .album-view-controls {
+    grid-column: 1/-1;
+  }
+  .album-view-controls button {
+    flex: 1;
+  }
 }
-@media (max-width: 600px) {
-  .world-cards-dialog .card-shop-heading h3 {
-    font-size: 18px;
+@media (max-width: 700px) {
+  .card-dock {
+    gap: 4px;
+    padding: 4px 8px;
   }
-  .world-cards-dialog .card-shop-heading p {
-    font-size: 13px;
-    margin-bottom: 12px;
+  .card-app-nav {
+    gap: 4px;
+    padding: 0;
   }
-  .world-cards-dialog .card-shop-feature {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 18px 16px;
+  .world-cards-dialog .card-app-nav button,
+  .world-cards-dialog .card-app .card-inventory-link {
+    font-size: 12px;
+    padding: 5px 3px;
+    gap: 3px;
+    white-space: nowrap;
   }
-  .world-cards-dialog .card-shop-art {
-    width: clamp(130px, calc((100dvh - 490px) * 0.65), 210px);
+  .card-app-nav svg {
+    width: 15px;
   }
-  .world-cards-dialog .card-shop-details {
-    text-align: center;
-    width: 100%;
-  }
-  .world-cards-dialog .card-shop-details h3 {
-    font-size: 21px;
-    margin: 4px 0 6px;
-  }
-  .world-cards-dialog .card-shop-details > small,
-  .world-cards-dialog .card-shop-details p {
+  .card-app-nav button:has(b) svg {
     display: none;
   }
-  .world-cards-dialog .card-shop-details > button {
-    margin-top: 12px;
+  .card-app-nav b {
+    margin-left: 2px;
+    padding: 1px 4px;
   }
-  .world-cards-dialog .card-page-controls {
-    margin-top: 6px;
+  .card-shop-feature {
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "window" "shelves" "keys" "tray";
+    gap: 7px;
+    padding: 10px 10px 16px;
+    max-width: 470px;
   }
-  .world-cards-dialog .card-app .pack-bag-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .vend-marquee {
+    font-size: 22px;
   }
-  .world-cards-dialog .card-app .card-album-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .vend-glass {
+    border-width: 4px;
   }
-  .world-cards-dialog .card-app .album-inspection {
-    width: min(300px, 76vw, calc((100dvh - 350px) * 63 / 88));
+  .vend-slot > .booster-art,
+  .vend-drop {
+    width: min(74%, clamp(48px, calc((100dvh - 488px) / 3), 99px));
   }
-  .world-cards-dialog .card-app .album-inspection .tcg-card-face {
-    max-height: calc(100dvh - 350px);
+  .vend-slot > span {
+    font-size: 10px;
+    padding: 6px 4px;
+    line-height: 1.35;
   }
-  .world-cards-dialog .card-app .album-inspection .tcg-card {
-    width: fit-content;
-    max-width: 100%;
-    margin: auto;
+  .vend-slot > span b {
+    margin-right: 3px;
+    padding: 2px;
   }
-  .world-cards-dialog .card-app .album-inspection .tcg-card-face {
-    width: auto;
+  .coil {
+    bottom: 27px;
+    height: 13%;
+    border-width: 3px;
   }
-  .world-cards-dialog .card-app .card-reveal-actions {
+  .card-shop-details {
+    display: grid;
+    gap: 6px 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    padding: 8px;
+  }
+  .vend-shelves {
+    justify-content: space-between;
+  }
+  .vend-display {
+    padding: 6px 4px;
+    font-size: 10px;
+  }
+  .vend-display small {
+    font-size: 10px;
+  }
+  .world-cards-dialog .vend-display h3 {
+    font-size: 15px;
+    margin: 4px auto;
+  }
+  .vend-keys {
+    grid-area: 1/2/3/3;
+    gap: 9px;
+    align-content: center;
+  }
+  .world-cards-dialog .vend-keys button {
+    font-size: 13px;
+    padding: 6px 2px;
+  }
+  .vend-vents {
+    display: none;
+  }
+  .card-shop-details .card-page-controls {
+    gap: 5px;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .vend-tray {
+    min-height: 48px;
+    font-size: 11px;
+  }
+  .world-cards-dialog .vend-tray button {
+    min-height: 38px;
+    padding: 3px;
     font-size: 12px;
   }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .world-cards-dialog .card-shop-feature {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .binder-book[data-single="true"] {
+    width: min(100%, max(248px, (100dvh - 338px) * 0.77));
+    padding: 14px 14px 18px 32px;
   }
-  .world-cards-dialog .card-shop-art {
-    width: 120px;
+  .binder-book[data-single="true"] .binder-spine {
+    left: 19px;
+    width: 18px;
+  }
+  .binder-sheet {
+    padding: 2.6%;
+  }
+  .binder-bar,
+  .album-filters,
+  .album-view-controls,
+  .card-set-search {
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .album-view-controls {
+    margin: 0;
+  }
+  .album-filters {
+    grid-template-columns: 1.45fr 1fr 1fr;
+  }
+  .world-cards-dialog .album-view-controls button {
+    font-size: 11px;
+    padding: 3px 2px;
+    min-height: 40px;
+  }
+  .card-app select,
+  .card-app input {
+    padding: 4px;
+  }
+  .binder-pages {
+    gap: 5px;
+    font-size: 11px;
+    justify-content: space-between;
+  }
+  .binder-pages input {
+    width: 54px;
+  }
+  .quick-card-grid,
+  .pack-bag-grid {
+    gap: 7px;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
-
-/* Detail and reveal screens have their own back button, keeping a single clear
-   route back rather than stacking two navigation rows above the artwork. */
-.world-cards-dialog
-  .card-app-main:has(.card-inspection-screen, .pack-reveal-stage, .tear-stage)
-  > .card-inventory-return {
-  display: none;
-}
-.world-cards-dialog .album-inspection .tcg-card figcaption {
-  gap: 1px;
-  padding: 7px 0;
-}
-@media (max-width: 600px) {
-  .world-cards-dialog .card-inspection-screen > .card-gesture-hint {
+@media (max-width: 370px) {
+  .card-app-nav svg {
     display: none;
   }
-}
-
-.world-cards-dialog .card-shop-feature,
-.world-cards-dialog .album-inspection,
-.world-cards-dialog .reveal-card-button {
-  user-select: none;
-}
-.world-cards-dialog .card-app img {
-  -webkit-user-drag: none;
-}
-/* Tablets have room to read the scan at a larger size without enlarging the
-   controls or forcing the same phone-sized card into an otherwise empty view. */
-@media (min-width: 601px) {
-  .world-cards-dialog .pack-reveal-stage .reveal-card-button {
-    width: min(360px, calc((100dvh - 330px) * 63 / 88));
+  .album-progress {
+    font-size: 11px;
   }
-  .world-cards-dialog .pack-reveal-stage .tcg-card-face {
-    max-height: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vend-drop {
+    display: none;
   }
-  .world-cards-dialog .album-inspection {
-    width: min(360px, calc((100dvh - 350px) * 63 / 88));
+  .card-app * {
+    animation: none !important;
+    transition: none !important;
   }
+}
+.card-dock .card-inventory-return {
+  flex: none;
+}
+.card-dock .card-app-nav {
+  min-width: 0;
+}
+.world-cards-dialog .card-app .discovery-badge {
+  display: table;
+  margin: 3px auto;
+  padding: 3px 10px;
+  line-height: 1.3;
+}
+.reveal-title {
+  min-height: 51px;
 }

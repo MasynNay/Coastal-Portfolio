@@ -36,9 +36,13 @@ test("binder paginates the complete checklist and combines ownership, set and ra
   const card = cardCatalog.find((c) => c.tier === "SIR");
   render({ owned: { ...card, quantity: 4 } });
   expect(host.textContent).toContain(`1 / ${cardCatalog.length} Collected`);
-  expect(host.querySelectorAll(".card-album-grid > button")).toHaveLength(24);
-  act(() => button(`Show More Cards · 24 / ${cardCatalog.length}`).click());
-  expect(host.querySelectorAll(".card-album-grid > button")).toHaveLength(48);
+  expect(host.querySelectorAll(".owned-card-slot")).toHaveLength(1);
+  act(() => button("Full Checklist").click());
+  expect(host.querySelectorAll(".card-album-grid > button")).toHaveLength(18);
+  const first = host.querySelector("[data-card-id]").dataset.cardId;
+  act(() => host.querySelector('[aria-label="Next page"]').click());
+  expect(host.querySelectorAll(".card-album-grid > button")).toHaveLength(18);
+  expect(host.querySelector("[data-card-id]").dataset.cardId).not.toBe(first);
   act(() => button("Missing Cards").click());
   expect(host.querySelectorAll(".owned-card-slot")).toHaveLength(0);
   expect(host.textContent).toContain(`${cardCatalog.length - 1} missing cards`);
@@ -89,4 +93,33 @@ test("favorites are limited to owned prints and remain selectable from the binde
   act(() => button("← Back to Binder").click());
   act(() => button("Favorites Only").click());
   expect(host.querySelectorAll(".card-album-grid>button")).toHaveLength(1);
+});
+test("phone binder turns one sleeve per swipe and restores focus after inspection crosses a page", () => {
+  const media = window.matchMedia;
+  window.matchMedia = () => ({ matches: true });
+  try {
+    render();
+    const slots = () => host.querySelectorAll(".card-album-grid > button");
+    expect(slots()).toHaveLength(9);
+    act(() => slots()[8].click());
+    act(() => host.querySelector('[aria-label="Next card"]').click());
+    act(() => button("← Back to Binder").click());
+    expect(slots()[0].dataset.cardId).toBe(cardCatalog[9].id);
+    expect(document.activeElement).toBe(slots()[0]);
+    const node = slots()[0];
+    act(() => {
+      for (const [type, x] of [
+        ["pointerdown", 40],
+        ["pointerup", 160],
+      ]) {
+        const event = new Event(type, { bubbles: true });
+        Object.assign(event, { button: 0, clientX: x, clientY: 80 });
+        node.dispatchEvent(event);
+      }
+    });
+    expect(slots()[0].dataset.cardId).toBe(cardCatalog[0].id);
+    expect(host.querySelector(".card-inspection-screen")).toBeNull();
+  } finally {
+    window.matchMedia = media;
+  }
 });

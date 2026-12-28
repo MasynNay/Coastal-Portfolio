@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import CardPacks, { CardCollection, PokemonCard } from "./CardPacks";
-import { cardsById, cardArtSources } from "./CardCatalog";
+import { cardsById, cardArtSources, packs } from "./CardCatalog";
 import {
   collectPack,
   ripOwnedPack,
@@ -25,10 +25,10 @@ const button = (name) =>
   [...host.querySelectorAll("button")].find((b) =>
     b.textContent.includes(name),
   );
-test("shop presents a single collection and sends collected packs to the bag", () => {
+test("shop presents six selectable slots and sends collected packs to the bag", () => {
   const navigate = jest.fn();
   act(() => root.render(<CardPacks onInventory={navigate} />));
-  expect(host.querySelectorAll(".booster-art")).toHaveLength(1);
+  expect(host.querySelectorAll(".vend-slot .booster-art")).toHaveLength(6);
   const shop = host.querySelector(".card-shop-feature");
   shop.setPointerCapture = jest.fn();
   const collect = button("Collect Pack");
@@ -157,4 +157,59 @@ test("horizontal swipes advance once, vertical drags and taps do not", () => {
     node.click();
   });
   expect(click).toHaveBeenCalledTimes(1);
+});
+test("a selected vending slot delivers the right set and opens only the dispensed pack", () => {
+  const navigate = jest.fn();
+  act(() => root.render(<CardPacks onInventory={navigate} />));
+  act(() => host.querySelector('[aria-label="Next shelf"]').click());
+  act(() => host.querySelectorAll(".vend-slot")[4].click());
+  const chosen = packs[10];
+  expect(host.querySelector(".card-shop-details h3").textContent).toBe(
+    chosen.name,
+  );
+  act(() => button("Collect 10 Packs").click());
+  expect(readCardCollection().packs[chosen.id]).toBe(10);
+  act(() => button("Tear one now").click());
+  expect(navigate).toHaveBeenCalledWith("packs", chosen.id);
+  act(() => root.render(<CardCollection initialPack={chosen.id} />));
+  const slider = host.querySelector('[role="slider"]');
+  expect(slider.getAttribute("aria-label")).toContain(chosen.name);
+  act(() => {
+    for (let i = 0; i < 12; i++)
+      slider.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+  });
+  expect(readCardCollection().packs[chosen.id]).toBe(9);
+  expect(readCardCollection().pending.setId).toBe(chosen.id);
+});
+test("the tray offers resume when another pack is already in progress", () => {
+  collectPack("kanto");
+  ripOwnedPack("kanto");
+  const before = readCardCollection().pending,
+    navigate = jest.fn();
+  act(() => root.render(<CardPacks onInventory={navigate} />));
+  act(() => host.querySelectorAll(".vend-slot")[1].click());
+  act(() => button("Collect Pack").click());
+  act(() => button("Resume open pack").click());
+  expect(navigate).toHaveBeenCalledWith("packs");
+  expect(readCardCollection().pending).toEqual(before);
+  expect(readCardCollection().packs[packs[1].id]).toBe(1);
+});
+test("finishing five flips shows one recap and consumes no extra pack", () => {
+  collectPack("kanto", 2);
+  ripOwnedPack("kanto");
+  act(() => root.render(<CardCollection />));
+  for (let n = 0; n < 5; n++) {
+    act(() => button("Reveal Card").click());
+    act(() => button(n === 4 ? "Finish Pack" : "Next Card").click());
+  }
+  expect(host.querySelectorAll(".quick-card-grid .tcg-card")).toHaveLength(5);
+  expect(readCardCollection().pending).toBeNull();
+  act(() => button("View Binder").click());
+  const state = readCardCollection();
+  expect(state.packs.kanto).toBe(1);
+  expect(
+    Object.values(state.cards).reduce((total, c) => total + c.quantity, 0),
+  ).toBe(5);
 });

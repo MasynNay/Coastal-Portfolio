@@ -56,6 +56,7 @@ import RoomContent from "./RoomContent";
 import Dialog from "./WorldDialog";
 import "./world.css";
 import "./WardrobeStudio.css";
+import "./FittingRoom.css";
 import "./CardApp.css";
 
 // Only recognized IDs survive a storage/version mismatch; corrupt saved data cannot break the UI.
@@ -276,7 +277,7 @@ export default function WorldMode() {
   const [aquariums, setAquariums] = useState(readAquariums);
   const [shells, setShells] = useState(readShells);
   const [guideSection, setGuideSection] = useState("bugs");
-  const [cardTab, setCardTab] = useState("packs");
+  const [cardTab, setCardTab] = useState({ tab: "packs" });
   function openGuide(section = "bugs") {
     setGuideSection(section);
     setMenu("field-guide");
@@ -925,9 +926,10 @@ export default function WorldMode() {
             </>
           ) : menu === "cards" ? (
             <CardCollection
-              initialTab={cardTab}
+              initialTab={cardTab.tab}
+              initialPack={cardTab.packId}
               onBack={() => {
-                setCardTab("packs");
+                setCardTab({ tab: "packs" });
                 setMenu("inventory");
               }}
               onShop={() => {
@@ -941,7 +943,10 @@ export default function WorldMode() {
               fish={aquariums}
               onFieldGuide={() => openGuide()}
               onAquariums={() => setMenu("aquariums")}
-              onCards={() => setMenu("cards")}
+              onCards={() => {
+                setCardTab({ tab: "packs" });
+                setMenu("cards");
+              }}
               onPassport={() => setMenu("passport")}
               onDisplay={() => setMenu("display-room")}
               onBackup={() => setMenu("save-backup")}
@@ -1251,8 +1256,8 @@ export default function WorldMode() {
                 setDialog(null);
                 setMenu("inventory");
               }}
-              onInventory={(tab) => {
-                setCardTab(tab);
+              onInventory={(tab, packId) => {
+                setCardTab({ tab, packId });
                 setDialog(null);
                 setMenu("cards");
               }}

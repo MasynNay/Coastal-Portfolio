@@ -52,11 +52,36 @@ export function paintAccessories(
     : 0;
   const drift = moving ? Math.round(2 * Math.sin(phase)) : 0;
   let origin = head.x;
+  // Tint one layer at a time. Map the small palette once per frame so
+  // hand-drawn seams, outlines and metallic highlights stay legible.
+  let tint,
+    shades = new Map();
+  function dyed(color) {
+    if (tint == null || color === dark || color === glint) return color;
+    if (shades.has(color)) return shades.get(color);
+    const light =
+      ((color >> 16) * 0.3 +
+        ((color >> 8) & 255) * 0.55 +
+        (color & 255) * 0.15) /
+      145;
+    const channel = (shift) =>
+      Math.round(
+        Math.min(
+          255,
+          ((tint >> shift) & 255) * Math.min(1, light) +
+            Math.max(0, light - 1) * 140,
+        ),
+      );
+    const result = (channel(16) << 16) | (channel(8) << 8) | channel(0);
+    shades.set(color, result);
+    return result;
+  }
   function dot(x, y, color) {
     const px = Math.round(origin + sign * x * scale),
       py = Math.round(head.y + y * scale);
     if (px < 0 || py < 0 || px >= sheet.cw || py >= sheet.ch) return;
     const i = (py * sheet.cw + px) * 4;
+    color = dyed(color);
     pixels[i] = color >> 16;
     pixels[i + 1] = (color >> 8) & 255;
     pixels[i + 2] = color & 255;
@@ -124,6 +149,7 @@ export function paintAccessories(
       if (x % 6 === 0) line(x, y + 1, x, Math.min(y + 4, 9), 0xbc7c4d);
     }
   }
+  tint = look.hatColor ? parseInt(look.hatColor.slice(1), 16) : null;
   switch (look.hat) {
     case "trainer":
     case "scout": {
@@ -207,12 +233,17 @@ export function paintAccessories(
     default:
       break;
   }
+  tint = null;
   if (look.hair === "clip") {
     line(-w + 2, 14, -w + 8, 17, dark);
     line(-w + 2, 13, -w + 8, 16, gold);
     line(-w + 3, 12, -w + 7, 14, glint);
   }
   if (look.hair === "ribbon") bow(-w + 5, 12);
+  shades.clear();
+  tint = look.accessoryColor
+    ? parseInt(look.accessoryColor.slice(1), 16)
+    : null;
   if (!rear && look.accessory === "glasses" && owner !== "mi-shell") {
     const eyeX = Math.round(facing * (w - 3));
     const eyeY = eyes - (profile ? 2 : 0);

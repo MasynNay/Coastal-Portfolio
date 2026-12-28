@@ -35,7 +35,7 @@ beforeEach(() => {
 
 test("themes are available for each character without assigning another person's costume", () => {
   for (const character of familyIds) {
-    expect(themes).toHaveLength(18);
+    expect(themes).toHaveLength(24);
     for (const theme of themes) {
       const look = presetLook(character, theme);
       expect(look.enabled).toBe(true);

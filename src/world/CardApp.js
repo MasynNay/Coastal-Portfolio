@@ -6,7 +6,7 @@ export function CardApp({ children, active, state, onNavigate, onBack }) {
   const bagCount = Object.values(state.packs).reduce((sum, n) => sum + n, 0);
   return (
     <section className="card-app">
-      <div className="card-app-main" key={active}>
+      <div className="card-dock">
         {onBack && (
           <button
             className="card-inventory-link card-inventory-return"
@@ -15,29 +15,31 @@ export function CardApp({ children, active, state, onNavigate, onBack }) {
             ← Inventory
           </button>
         )}
+        <nav className="card-app-nav" aria-label="Card collection navigation">
+          {[
+            ["shop", "Shop", "M4 9h16l-2-5H6L4 9Zm1 0v11h14V9M9 20v-7h6v7"],
+            ["packs", "Packs", "M6 3h12v18H6zM6 7h12M6 17h12M10 10h4v4h-4z"],
+            ["album", "Binder", "M4 3h16v18H4zM8 3v18M11 7h6M11 11h6M11 15h6"],
+          ].map(([id, label, path]) => (
+            <button
+              key={id}
+              aria-current={active === id ? "page" : undefined}
+              onClick={() => onNavigate(id)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={path} />
+              </svg>
+              <span>
+                {label}
+                {id === "packs" && bagCount > 0 && <b>{bagCount}</b>}
+              </span>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <div className="card-app-main" key={active}>
         {children}
       </div>
-      <nav className="card-app-nav" aria-label="Card collection navigation">
-        {[
-          ["shop", "Shop", "M4 9h16l-2-5H6L4 9Zm1 0v11h14V9M9 20v-7h6v7"],
-          ["packs", "Packs", "M6 3h12v18H6zM6 7h12M6 17h12M10 10h4v4h-4z"],
-          ["album", "Binder", "M4 3h16v18H4zM8 3v18M11 7h6M11 11h6M11 15h6"],
-        ].map(([id, label, path]) => (
-          <button
-            key={id}
-            aria-current={active === id ? "page" : undefined}
-            onClick={() => onNavigate(id)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={path} />
-            </svg>
-            <span>
-              {label}
-              {id === "packs" && bagCount > 0 && <b>{bagCount}</b>}
-            </span>
-          </button>
-        ))}
-      </nav>
     </section>
   );
 }
@@ -45,7 +47,7 @@ export function CardApp({ children, active, state, onNavigate, onBack }) {
 // Horizontal gestures advance a page/card; vertical movement remains native
 // scrolling. Suppress the following click only after a completed swipe, avoiding
 // the double advance that otherwise happens on touch release.
-export function useCardSwipe(onSwipe) {
+export function useCardSwipe(onSwipe, includeButtons = false) {
   const start = useRef(null),
     swiped = useRef(false);
   return {
@@ -57,6 +59,7 @@ export function useCardSwipe(onSwipe) {
       // Capturing a child button's pointer on the carousel retargets the
       // ensuing click to the carousel itself in a real browser.
       if (
+        !includeButtons &&
         control &&
         control !== e.currentTarget &&
         e.currentTarget.contains(control)
@@ -64,7 +67,11 @@ export function useCardSwipe(onSwipe) {
         start.current = null;
         return;
       }
-      if (e.button === 0) e.currentTarget.setPointerCapture?.(e.pointerId);
+      if (e.button === 0)
+        (control && includeButtons
+          ? control
+          : e.currentTarget
+        ).setPointerCapture?.(e.pointerId);
       start.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
     },
     onPointerUp: (e) => {

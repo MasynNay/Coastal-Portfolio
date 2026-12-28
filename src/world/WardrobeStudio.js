@@ -5,59 +5,19 @@ import { artwork } from "./art";
 import PatchEditor, { StitchSample } from "./PatchEditor";
 import { blankPatch, hasPatch } from "./ClothingPatch";
 import {
-  accessories,
-  baseOptions,
-  bottomStyles,
-  bottoms,
   cleanLook,
   deleteOutfitSlot,
-  hairColors,
-  hairstyles,
-  hats,
-  collarStyles,
-  patterns,
-  motifs,
   maxOutfitSlots,
   presetLook,
+  topStyles,
+  patterns,
   randomLook,
   readOutfitSlots,
-  sleeveStyles,
-  stylesFor,
   themes,
-  topStyles,
-  tops,
   upsertOutfitSlot,
 } from "./CustomWardrobe";
 import { characters } from "./config";
-import { fabrics } from "./Fabric";
-
-function Fields({ fields, look, edit }) {
-  return (
-    <div className="wardrobe-fields">
-      {fields.map(([key, label, options]) => (
-        <label key={key}>
-          {label}
-          <select
-            value={look[key] || ""}
-            onChange={(e) => edit(key, e.target.value || null)}
-          >
-            {(Array.isArray(options)
-              ? options
-              : Object.entries(options).map(([id, o]) => ({
-                  id,
-                  name: o.name || o,
-                }))
-            ).map(({ id, name }) => (
-              <option key={id || "default"} value={id || ""}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ))}
-    </div>
-  );
-}
+import GarmentRack, { shufflePieces } from "./GarmentRack";
 
 function SavedLooks({ character, closet, load, remove, wear, borrow }) {
   const [pending, setPending] = useState(null);
@@ -189,6 +149,10 @@ export default function WardrobeStudio({
     look: cleanLook(character, saved?.enabled ? saved : { base: outfit }),
   }));
   const { look, past, future } = history;
+  const [rack, setRack] = useState("Tops"),
+    [locks, setLocks] = useState([]),
+    [compare, setCompare] = useState(false);
+  const [lighting, setLighting] = useState("Daylight");
   const [direction, setDirection] = useState(0);
   const [action, setAction] = useState("pose");
   const [zoom, setZoom] = useState(false);
@@ -200,7 +164,10 @@ export default function WardrobeStudio({
   const [closet, setCloset] = useState(() => readOutfitSlots());
   const slots = closet[character] || [];
   const person = characters.find((c) => c.id === character);
-  const asset = characterAsset(character, look.base);
+  const previewLook = compare
+    ? cleanLook(character, saved?.enabled ? saved : { base: outfit })
+    : look;
+  const asset = characterAsset(character, previewLook.base);
   const actions = Object.entries({
     pose: "Still",
     walk: "Walk",
@@ -220,6 +187,7 @@ export default function WardrobeStudio({
     motion === "climb" ? 4 : ["wave", "salute"].includes(motion) ? 0 : null;
   const view = fixedView ?? direction;
   function change(values, group, replace = false) {
+    setCompare(false);
     setHistory((h) => ({
       past:
         group && h.group === group ? h.past : [...h.past.slice(-39), h.look],
@@ -234,6 +202,7 @@ export default function WardrobeStudio({
     setNote("");
   }
   function step(forward) {
+    setCompare(false);
     if (forward ? !future.length : !past.length) return;
     setHistory(
       forward
@@ -258,6 +227,7 @@ export default function WardrobeStudio({
     setAction("pose");
   }
   function navigate(id) {
+    setCompare(false);
     setSection(id);
     if (id === "Draw") face(side);
     setZoom(id === "Draw");
@@ -326,6 +296,7 @@ export default function WardrobeStudio({
     }
   }
   function wear(slot) {
+    setCompare(false);
     if (slot) load(slot);
     const ok = onWear({ ...(slot?.look ?? look), enabled: true });
     setNote(
@@ -345,15 +316,10 @@ export default function WardrobeStudio({
         : "Original outfits restored.",
     );
   }
-  const colorFields = [
-    ["customTopColor", "Top color", tops[look.top].color || "#5b7770"],
-    [
-      "customBottomColor",
-      "Bottom color",
-      bottoms[look.bottom].color || "#536070",
-    ],
-    ["accentColor", "Trim color", "#c7a14f"],
-  ];
+  function turn(d) {
+    setDirection(d);
+    if (d === 0 || d === 4) setSide(d === 4 ? "back" : "front");
+  }
   return (
     <div
       className="wardrobe-studio"
@@ -368,15 +334,57 @@ export default function WardrobeStudio({
         }
       }}
     >
-      <section className="wardrobe-preview-card" aria-label="Outfit preview">
-        <h3>{person?.name}&apos;s dressing room</h3>
+      <section
+        className="wardrobe-preview-card"
+        data-light={lighting}
+        aria-label="Outfit preview"
+      >
+        <div className="room-heading">
+          <h3>{person?.name}&apos;s dressing room</h3>
+          <button
+            title="Cycle fitting room lighting"
+            aria-label={"Lighting · " + lighting}
+            onClick={() =>
+              setLighting(
+                lighting === "Daylight"
+                  ? "Sunset"
+                  : lighting === "Sunset"
+                    ? "Moonlight"
+                    : "Daylight",
+              )
+            }
+          >
+            {lighting === "Daylight" ? "☀" : lighting === "Sunset" ? "◒" : "☾"}{" "}
+            <span>{lighting}</span>
+          </button>
+        </div>
         <WardrobePreview
           character={character}
-          look={look}
+          look={previewLook}
+          onTurn={fixedView === null ? turn : undefined}
           direction={view}
           action={motion}
           zoom={zoom}
         />
+        <div className="wardrobe-turn">
+          <button
+            disabled={fixedView !== null}
+            aria-label="Turn left"
+            onClick={() => turn((Math.max(0, view) + 7) % 8)}
+          >
+            ↶
+          </button>
+          <button aria-pressed={compare} onClick={() => setCompare(!compare)}>
+            {compare ? "Show design" : "Compare"}
+          </button>
+          <button
+            disabled={fixedView !== null}
+            aria-label="Turn right"
+            onClick={() => turn((Math.max(0, view) + 1) % 8)}
+          >
+            ↷
+          </button>
+        </div>
         <div className="wardrobe-preview-controls">
           <label>
             Preview action
@@ -400,8 +408,7 @@ export default function WardrobeStudio({
               value={view}
               onChange={(e) => {
                 const d = Number(e.target.value);
-                setDirection(d);
-                if (d === 0 || d === 4) setSide(d === 4 ? "back" : "front");
+                turn(d);
               }}
               disabled={fixedView !== null}
             >
@@ -463,7 +470,11 @@ export default function WardrobeStudio({
             </button>
             <button
               onClick={() =>
-                startNew({ ...randomLook(character), patch: look.patch })
+                change(
+                  shufflePieces(look, randomLook(character), locks),
+                  null,
+                  true,
+                )
               }
             >
               Shuffle
@@ -472,66 +483,22 @@ export default function WardrobeStudio({
           </div>
         )}
         {section === "Design" && (
-          <>
-            <Fields
-              look={look}
-              edit={edit}
-              fields={[
-                ["base", "Illustrated outfit", baseOptions(character)],
-                ["pattern", "Pattern", patterns],
-                ["top", "Shirt / top", tops],
-                ["bottom", "Pants / skirt", bottoms],
-              ]}
-            />
-            <div className="wardrobe-colors">
-              {colorFields.map(([key, label, fallback]) => (
-                <div className="wardrobe-dye" key={key}>
-                  <label>
-                    {label}
-                    <input
-                      type="color"
-                      value={look[key] || fallback}
-                      aria-label={label}
-                      onChange={(e) => edit(key, e.target.value)}
-                    />
-                  </label>
-                  {key !== "accentColor" && (
-                    <button
-                      aria-label={"Auto " + label.toLowerCase()}
-                      disabled={!look[key]}
-                      onClick={() => edit(key, null)}
-                    >
-                      Auto
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <Fields
-              look={look}
-              edit={edit}
-              fields={[
-                ["topStyle", "Top style", topStyles],
-                ["bottomStyle", "Bottom style", bottomStyles],
-                ["topFabric", "Top texture", fabrics],
-                ["bottomFabric", "Bottom texture", fabrics],
-                ["sleeves", "Sleeve style", sleeveStyles],
-                ["collar", "Collar", collarStyles],
-                ["motif", "Chest motif", motifs],
-                ["accessory", "Accessory", accessories],
-                ["hat", "Hat", hats],
-                [
-                  "hair",
-                  "Hairstyle",
-                  stylesFor(character).map((id) => ({
-                    id,
-                    name: hairstyles[id],
-                  })),
-                ],
-                ["hairColor", "Hair color", hairColors],
-              ]}
-            />
-          </>
+          <GarmentRack
+            character={character}
+            look={look}
+            change={change}
+            edit={edit}
+            locks={locks}
+            toggleLock={(name) =>
+              setLocks((old) =>
+                old.includes(name)
+                  ? old.filter((id) => id !== name)
+                  : [...old, name],
+              )
+            }
+            section={rack}
+            setSection={setRack}
+          />
         )}
         {section === "Draw" && (
           <PatchEditor
@@ -557,15 +524,12 @@ export default function WardrobeStudio({
                   navigate("Design");
                 }}
               >
-                <i
-                  style={{
-                    background:
-                      "linear-gradient(145deg," +
-                      tops[theme.top].color +
-                      " 55%," +
-                      bottoms[theme.bottom].color +
-                      " 55%)",
-                  }}
+                <WardrobePreview
+                  character={character}
+                  look={presetLook(character, theme)}
+                  direction={0}
+                  action="pose"
+                  thumbnail
                 />
                 <span>
                   <strong>{theme.name}</strong>

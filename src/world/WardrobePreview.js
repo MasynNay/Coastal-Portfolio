@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { artwork, drawSprite } from "./art";
 import { imageSource } from "./ImageSource";
 import { activityAsset } from "./Wardrobe";
@@ -43,15 +43,37 @@ export function previewPose(sheet, action, direction, step) {
   };
 }
 
-export default function WardrobePreview({
+// Share in-flight decodes between the main preview and garment thumbnails.
+// Hold a bounded set because the animation sheets can be large.
+const previewImages = new Map();
+function loadSheet(source) {
+  if (previewImages.has(source)) return previewImages.get(source);
+  const request = new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => {
+      previewImages.delete(source);
+      resolve(null);
+    };
+    image.src = source;
+  });
+  previewImages.set(source, request);
+  if (previewImages.size > 8)
+    previewImages.delete(previewImages.keys().next().value);
+  return request;
+}
+export default memo(function WardrobePreview({
   character,
   look,
   direction,
   action,
   zoom,
   thumbnail = false,
+  crop,
+  onTurn,
 }) {
-  const canvas = useRef(null);
+  const canvas = useRef(null),
+    drag = useRef(null);
   const slider = useRef(null);
   const position = useRef(0);
   const renderStep = useRef(null);
@@ -64,12 +86,12 @@ export default function WardrobePreview({
   const sheet = artwork[asset];
   const { count, interval } = previewTiming(sheet, action, direction);
   useEffect(() => {
-    const image = new Image();
-    image.onload = () => setLoaded({ asset, image });
-    image.onerror = () => setLoaded({ asset, error: true });
-    image.src = imageSource(sheet);
+    let active = true;
+    loadSheet(imageSource(sheet)).then((image) => {
+      if (active) setLoaded({ asset, image, error: !image });
+    });
     return () => {
-      image.onload = image.onerror = null;
+      active = false;
     };
   }, [asset, sheet]);
   useEffect(() => {
@@ -83,13 +105,15 @@ export default function WardrobePreview({
       return;
     }
     const moving = action !== "pose";
-    const height = zoom
-      ? 460
-      : thumbnail
-        ? 186
-        : action === "bike-mach"
-          ? 144
-          : 166;
+    const height = crop
+      ? 378
+      : zoom
+        ? 460
+        : thumbnail
+          ? 186
+          : action === "bike-mach"
+            ? 144
+            : 166;
     let previous = -1;
     function paint() {
       const step = Math.floor(position.current);
@@ -117,7 +141,14 @@ export default function WardrobePreview({
         loaded.image,
         sheet,
         140,
-        (zoom ? 320 : thumbnail ? 228 : 212) - lift * height,
+        (crop
+          ? { top: 298, bottom: 208, head: 415 }[crop]
+          : zoom
+            ? 320
+            : thumbnail
+              ? 215
+              : 212) -
+          lift * height,
         (height * sheet.ch) / sheet.bodyHeight,
         view,
         moving,
@@ -152,6 +183,7 @@ export default function WardrobePreview({
     direction,
     action,
     zoom,
+    crop,
     thumbnail,
     paused,
     rate,
@@ -170,7 +202,50 @@ export default function WardrobePreview({
       <div
         className={"wardrobe-stage" + (zoom ? " is-zoomed" : "")}
         aria-busy={loaded?.asset !== asset}
+        data-rotatable={!!onTurn}
+        onPointerDown={(e) => {
+          if (!onTurn || e.button !== 0 || !e.isPrimary) return;
+          drag.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            view:
+              direction === -1
+                ? previewPose(
+                    sheet,
+                    action,
+                    direction,
+                    Math.floor(position.current),
+                  ).view
+                : direction,
+          };
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const start = drag.current;
+          if (!start || start.id !== e.pointerId || !onTurn) return;
+          const delta = Math.trunc(
+            (e.clientX - start.x) /
+              Math.max(16, e.currentTarget.clientWidth / 9),
+          );
+          if (delta === (start.delta || 0)) return;
+          start.delta = delta;
+          onTurn((((start.view + delta) % 8) + 8) % 8);
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
       >
+        <div aria-hidden="true" className="fitting-background">
+          <i />
+          <i />
+          <i />
+        </div>
         <canvas
           ref={canvas}
           width={280}
@@ -218,4 +293,4 @@ export default function WardrobePreview({
       )}
     </>
   );
-}
+});
