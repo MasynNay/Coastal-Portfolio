@@ -6,7 +6,7 @@ The homepage, both design studies, desktop profile and island About room use the
 
 Mountain Medical is now the current role shown throughout the portfolio. Syracuse City ended December 24, 2026. Career-content changes are intentionally paused here. Add new Mountain Medical examples only after Masyn confirms the work, tools and outcomes. Use a fresh PDF when the history changes.
 
-The Game Mode wardrobe now has a complete first-generation outfit designer. Visitors can mix the existing illustrated character base with garment silhouettes, custom top/bottom/trim colors, patterns, hair, hats and accessories, preview the result across movement directions and actions, and save up to eight named looks per character. Saved looks are sanitized, device-local and included in island backups. The authored sprite animation remains the source of truth, so designs do not create a separate animation set or break existing movement.
+The Game Mode wardrobe now has a complete first-generation outfit designer. Visitors can mix the existing illustrated character base with garment silhouettes, custom top/bottom/trim colors, patterns, sleeve and collar details, creator motifs, hair, hats and accessories, preview the result across movement directions and actions, and save up to eight named looks per character. Saved looks are sanitized, device-local and included in island backups. The authored sprite animation remains the source of truth, so designs do not create a separate animation set or break existing movement.
 
 ## Next release
 

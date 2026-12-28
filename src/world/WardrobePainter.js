@@ -135,6 +135,96 @@ function garmentDetails(ctx, look, anchor, headTop, body, rear = false) {
     ctx.lineTo(right, waist - body * 0.04);
     ctx.stroke();
   }
+  if (look.sleeves === "long") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(left + body * 0.025, shoulder + body * 0.03);
+    ctx.lineTo(left - body * 0.035, waist - body * 0.02);
+    ctx.moveTo(right - body * 0.025, shoulder + body * 0.03);
+    ctx.lineTo(right + body * 0.035, waist - body * 0.02);
+    ctx.stroke();
+  } else if (look.sleeves === "rolled") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(left - body * 0.02, shoulder + body * 0.12);
+    ctx.lineTo(left + body * 0.06, shoulder + body * 0.12);
+    ctx.moveTo(right - body * 0.06, shoulder + body * 0.12);
+    ctx.lineTo(right + body * 0.02, shoulder + body * 0.12);
+    ctx.stroke();
+  }
+  if (look.collar === "vNeck") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(anchor - body * 0.09, shoulder);
+    ctx.lineTo(anchor, shoulder + body * 0.09);
+    ctx.lineTo(anchor + body * 0.09, shoulder);
+    ctx.stroke();
+  } else if (look.collar === "high") {
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(anchor - body * 0.12, shoulder + body * 0.03);
+    ctx.lineTo(anchor + body * 0.12, shoulder + body * 0.03);
+    ctx.stroke();
+  }
+  if (look.motif !== "none" && !rear) {
+    const mx = anchor,
+      my = shoulder + body * 0.19,
+      radius = body * 0.045;
+    ctx.strokeStyle = accent;
+    ctx.fillStyle = accent;
+    ctx.lineWidth = Math.max(1, body * 0.014);
+    if (look.motif === "wave") {
+      ctx.beginPath();
+      ctx.moveTo(mx - radius * 1.6, my);
+      ctx.quadraticCurveTo(mx - radius * 0.7, my - radius, mx, my);
+      ctx.quadraticCurveTo(
+        mx + radius * 0.7,
+        my + radius,
+        mx + radius * 1.6,
+        my,
+      );
+      ctx.stroke();
+    } else if (look.motif === "star") {
+      polygon(
+        ctx,
+        [
+          [mx, my - radius],
+          [mx + radius * 0.35, my - radius * 0.35],
+          [mx + radius, my],
+          [mx + radius * 0.35, my + radius * 0.35],
+          [mx, my + radius],
+          [mx - radius * 0.35, my + radius * 0.35],
+          [mx - radius, my],
+          [mx - radius * 0.35, my - radius * 0.35],
+        ],
+        accent,
+        accent,
+      );
+    } else if (look.motif === "leaf") {
+      ctx.beginPath();
+      ctx.ellipse(mx, my, radius * 0.65, radius * 1.35, -0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(mx - radius * 0.55, my + radius * 0.8);
+      ctx.lineTo(mx + radius * 0.55, my - radius * 0.8);
+      ctx.stroke();
+    } else if (look.motif === "moon") {
+      ctx.beginPath();
+      ctx.arc(mx, my, radius, -Math.PI * 0.8, Math.PI * 0.8);
+      ctx.stroke();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(
+        mx + radius * 0.45,
+        my - radius * 0.2,
+        radius,
+        -Math.PI * 0.8,
+        Math.PI * 0.8,
+      );
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
   if (look.bottomStyle === "shorts") {
     ctx.strokeStyle = accent;
     ctx.beginPath();
@@ -462,6 +552,9 @@ export function styledSpriteFrame(image, sheet, frame, look, direction = 0) {
     (!look.topStyle || look.topStyle === "classic") &&
     (!look.bottomStyle || look.bottomStyle === "original") &&
     (!look.pattern || look.pattern === "solid") &&
+    (!look.sleeves || look.sleeves === "short") &&
+    (!look.collar || look.collar === "round") &&
+    (!look.motif || look.motif === "none") &&
     !look.customTopColor &&
     !look.customBottomColor;
   if (untouched) return null;

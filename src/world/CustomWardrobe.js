@@ -99,6 +99,23 @@ export const patterns = {
   checker: "Checker",
   twoTone: "Two-tone",
 };
+export const sleeveStyles = {
+  short: "Short sleeves",
+  long: "Long sleeves",
+  rolled: "Rolled sleeves",
+};
+export const collarStyles = {
+  round: "Round collar",
+  vNeck: "V-neck",
+  high: "High collar",
+};
+export const motifs = {
+  none: "No motif",
+  wave: "Ocean wave",
+  star: "Four-point star",
+  leaf: "Leaf mark",
+  moon: "Moon mark",
+};
 export const stylesFor = (character) =>
   ["mi-shell", "ezra", "fallyn"].includes(character)
     ? ["original", "swept", "halfUp", "twinBuns", "clip", "ribbon"]
@@ -114,6 +131,9 @@ export const defaultLook = {
   topStyle: "classic",
   bottomStyle: "original",
   pattern: "solid",
+  sleeves: "short",
+  collar: "round",
+  motif: "none",
   customTopColor: null,
   customBottomColor: null,
   accentColor: "#c7a14f",
@@ -294,6 +314,9 @@ export function cleanLook(character, value = {}) {
     topStyle: valid(topStyles, look.topStyle, "classic"),
     bottomStyle: valid(bottomStyles, look.bottomStyle, "original"),
     pattern: valid(patterns, look.pattern, "solid"),
+    sleeves: valid(sleeveStyles, look.sleeves, "short"),
+    collar: valid(collarStyles, look.collar, "round"),
+    motif: valid(motifs, look.motif, "none"),
     customTopColor: hex(look.customTopColor),
     customBottomColor: hex(look.customBottomColor),
     accentColor: hex(look.accentColor, defaultLook.accentColor),
@@ -398,6 +421,9 @@ export function randomLook(character) {
     topStyle: pick(Object.keys(topStyles)),
     bottomStyle: pick(Object.keys(bottomStyles)),
     pattern: pick(Object.keys(patterns)),
+    sleeves: pick(Object.keys(sleeveStyles)),
+    collar: pick(Object.keys(collarStyles)),
+    motif: pick(Object.keys(motifs)),
   });
 }
 export function presetLook(character, theme) {

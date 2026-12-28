@@ -202,6 +202,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.wardrobe-auto-color {
+  border: 0;
+  border-left: 1px solid #a3c0b34d;
+  background: transparent;
+  color: #b8d5bc;
+  padding: 2px 0 2px 7px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
 .wardrobe-slots {
   border-top: 1px solid #9dc6b42d;
   padding-top: 16px;
@@ -228,7 +238,7 @@
 }
 .wardrobe-slot {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 7px;
   padding: 8px;

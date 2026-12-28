@@ -12,10 +12,13 @@ import {
   hairColors,
   hairstyles,
   hats,
+  collarStyles,
   patterns,
+  motifs,
   presetLook,
   randomLook,
   readOutfitSlots,
+  sleeveStyles,
   stylesFor,
   themes,
   topStyles,
@@ -136,6 +139,9 @@ export default function WardrobeStudio({
     ["topStyle", "Top silhouette", choices(topStyles)],
     ["bottomStyle", "Bottom silhouette", choices(bottomStyles)],
     ["pattern", "Pattern", choices(patterns)],
+    ["sleeves", "Sleeve style", choices(sleeveStyles)],
+    ["collar", "Collar", choices(collarStyles)],
+    ["motif", "Chest motif", choices(motifs)],
   ];
   const colorFields = [
     ["customTopColor", "Top color", tops[look.top]?.color || "#5b7770"],
@@ -312,6 +318,15 @@ export default function WardrobeStudio({
                     aria-label={label}
                   />
                   <code>{look[key] || "Auto"}</code>
+                  {look[key] && key !== "accentColor" && (
+                    <button
+                      type="button"
+                      className="wardrobe-auto-color"
+                      onClick={() => edit(key, null)}
+                    >
+                      Auto
+                    </button>
+                  )}
                 </span>
               </label>
             ))}
@@ -366,6 +381,15 @@ export default function WardrobeStudio({
                       }}
                     >
                       Load
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onWear({ ...slot.look, enabled: true });
+                        setNote(`${slot.name} equipped and saved.`);
+                      }}
+                    >
+                      Wear
                     </button>
                     <button
                       type="button"
