@@ -1,6 +1,7 @@
 import sheets from "./SpriteSheets.json";
 import { movementDirection } from "./animation";
 
+export const glideSheets = ["glide-launch", "ability-glide", "glide-land"];
 export const glideTakeoffMs = 650,
   glideLandingMs = 3250,
   glideDurationMs = 3900;

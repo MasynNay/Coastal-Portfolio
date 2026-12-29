@@ -45,7 +45,7 @@ import {
 } from "./Bugs";
 import { abilityActive, abilityLocksMovement, startAbility } from "./Abilities";
 import { bikes, createBikeRide } from "./Bikes";
-import { planGlide, glideVisual } from "./Glide";
+import { planGlide, glideVisual, glideSheets } from "./Glide";
 import { planTumbling, tumblingPose } from "./Tumbling";
 import { createWebs } from "./Heroes";
 import { townProps, pond, mailboxes, isOcean, streets } from "./TownLayout";
@@ -216,7 +216,8 @@ export function createWorld(host, callbacks) {
     npcRides = createNpcRides();
   const bugSpawns = createBugSpawns();
   let webEffects = [];
-  let abilityEffect = null;
+  let abilityEffect = null,
+    pendingAction = null;
   let groveSession = null;
   const groveReveal = createGroveReveal();
   let npcWasDancing = false;
@@ -231,6 +232,7 @@ export function createWorld(host, callbacks) {
     gaitTime = 0;
   }
   function cancelAbility() {
+    pendingAction = null;
     if (abilityEffect?.kind === "glide") {
       position = { x: abilityEffect.x, z: abilityEffect.z };
       direction = abilityEffect.direction;
@@ -654,6 +656,8 @@ export function createWorld(host, callbacks) {
       room,
       character,
       outfit,
+      preparingAction:
+        !!pendingAction && worldTime - pendingAction.since >= 350,
       customLook: customLooks[character] || null,
       loading,
       prompt: loading
@@ -1173,6 +1177,46 @@ export function createWorld(host, callbacks) {
       });
     }
   }
+  // Start the action clock only once the entire sequence can be drawn.
+  // Leave movement unlocked while waiting. Resolve again on the game thread
+  // so a late load cannot launch the wrong explorer or resume over a menu.
+  function waitForArt(ids, resume) {
+    pendingAction = null;
+    if (ids.every((id) => scene.poseReady?.(id) !== false)) return false;
+    stop();
+    pendingAction = { ids, resume, since: worldTime };
+    requestDraw();
+    return true;
+  }
+  function updatePendingAction() {
+    const { ids, resume, since } = pendingAction;
+    const input = movementInput();
+    if (
+      input.x ||
+      input.z ||
+      path.length ||
+      activityBusy() ||
+      travelInProgress ||
+      fishingPhase ||
+      rest.active() ||
+      skySalute.active()
+    ) {
+      pendingAction = null;
+    } else if (ids.every((id) => scene.poseReady?.(id) !== false)) {
+      pendingAction = null;
+      resume();
+    } else if (
+      worldTime - since >= 15000 ||
+      ids.some((id) => scene.poseFailed?.(id))
+    ) {
+      pendingAction = null;
+      callbacks.onEvent?.({
+        type: "notice",
+        message: "The animation couldn’t load. Try again in a moment.",
+      });
+    }
+    dirty = true;
+  }
   function performMove(name) {
     if (
       frozen ||
@@ -1188,6 +1232,7 @@ export function createWorld(host, callbacks) {
       return false;
     const move = beginMove(name, character, outfit, direction, worldTime);
     if (!move) return false;
+    if (waitForArt([move.asset], () => performMove(name))) return true;
     stop();
     abilityEffect = move;
     requestDraw();
@@ -1206,6 +1251,7 @@ export function createWorld(host, callbacks) {
       character === "masyn" &&
       outfit === "panem"
     ) {
+      if (waitForArt(["costume-panem-salute"], useAbility)) return;
       skySalute.start(worldTime);
       salutePose = skySalute.update(skyTime, false, worldTime);
       requestDraw();
@@ -1236,8 +1282,17 @@ export function createWorld(host, callbacks) {
     if (["ezra", "fitzgerald"].includes(character))
       webs.shoot(actor, worldTime);
     else {
+      const effect = startAbility(actor, worldTime);
+      if (
+        effect?.asset &&
+        waitForArt(
+          effect.kind === "glide" ? glideSheets : [effect.asset],
+          useAbility,
+        )
+      )
+        return;
       abilityEffect = tricks.start(
-        startAbility(actor, worldTime),
+        effect,
         worldResidents(),
         character,
         worldTime,
@@ -1309,25 +1364,7 @@ export function createWorld(host, callbacks) {
     if (!frozen && !loading && !saluting) rideTime += dt * 1000;
     if (saluting && abilityEffect && !frozen)
       abilityEffect.started += dt * 1000;
-    // A first press can beat the decoder. Hold just the opening pose for
-    // at most 700 ms. Don't freeze the rest of the island or delay a warm Q.
-    if (
-      !saluting &&
-      !frozen &&
-      !loading &&
-      abilityEffect &&
-      ["glide", "tumbling", "move"].includes(abilityEffect.kind) &&
-      worldTime - dt * 1000 <= abilityEffect.started + 0.001
-    ) {
-      const first =
-        abilityEffect.kind === "glide" ? "glide-launch" : abilityEffect.asset;
-      if (scene.poseReady?.(first) === false) {
-        const waited = abilityEffect.waited || 0;
-        const hold = Math.min(700 - waited, dt * 1000);
-        abilityEffect.waited = waited + hold;
-        abilityEffect.started += hold;
-      }
-    }
+    if (pendingAction && !frozen && !loading) updatePendingAction();
     if (abilityEffect && !abilityActive(abilityEffect, worldTime)) {
       const landing = tumblingPose(abilityEffect, worldTime);
       if (landing) position = { x: landing.x, z: landing.z };
@@ -1684,6 +1721,7 @@ export function createWorld(host, callbacks) {
         beachActivities.animating() ||
         path.length > 0 ||
         [...keys].some((k) => k !== "shift") ||
+        pendingAction !== null ||
         abilityActive(abilityEffect, worldTime) ||
         scene.animating() ||
         tricks.animating(worldTime))

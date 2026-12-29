@@ -793,9 +793,11 @@ export default function WorldMode() {
           />
         </>
       )}
-      {toast && (
+      {(status.preparingAction || toast) && (
         <div className="world-toast" role="status">
-          {toast}
+          {status.preparingAction
+            ? "Loading animation… Move to cancel."
+            : toast}
         </div>
       )}
       {error && (

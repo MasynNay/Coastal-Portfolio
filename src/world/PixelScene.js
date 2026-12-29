@@ -39,7 +39,7 @@ import { fishSpecies } from "./Fish";
 import { terrariumSpecies } from "./Bugs";
 import { drawTricks, drawPassing } from "./TrickEffects";
 import { bikes, bikeHeight } from "./Bikes";
-import { glideVisual, glideCamera, drawSlipstream } from "./Glide";
+import { glideSheets, glideVisual, glideCamera, drawSlipstream } from "./Glide";
 import { isSand } from "./Coast";
 import { movePose, drawContact, drawStride } from "./CharacterMoves";
 import { createActorArt } from "./ActorArt";
@@ -829,9 +829,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
       state.surfing,
     );
     if (ability?.kind === "glide") {
-      image("glide-launch");
-      image("ability-glide");
-      image("glide-land");
+      for (const id of glideSheets) image(id);
     } else if (ability?.asset) image(ability.asset);
     if (flight > time) image("duck-flight");
     if (artwork[costume]?.action === "walk") {
@@ -1630,7 +1628,8 @@ export function createCanvasScene(host, invalidate = () => {}) {
     canvas,
     draw,
     loadTown,
-    poseReady: (id) => !!art.get(id),
+    poseReady: (id) => !!image(id),
+    poseFailed: (id) => (failures.get(id)?.delay || 0) >= 4000,
     labels: () => labels,
     resize() {
       width = host.clientWidth || window.innerWidth;

@@ -8,7 +8,7 @@ Mountain Medical is now the current role shown throughout the portfolio. Syracus
 
 ## Game Mode animation
 
-On land, open **Choose character** and try **Double hop**, **Jump spin** or **Side flip**. All 15 appearances support these moves. Try them in **Open Wardrobe → Preview action** to check an outfit in motion. With the Airbender equipped, press **Q** in an open area to launch, bank through a circle and land.
+On land, open **Choose character** and try **Double hop**, **Jump spin** or **Side flip**. All 15 appearances support these moves. Try them in **Open Wardrobe → Preview action** to check an outfit in motion. With the Airbender equipped, press **Q** in an open area to launch, bank through a circle and land. On a slow connection, the animation begins as soon as its artwork is ready. Walk away to cancel. If the files fail repeatedly or take more than 15 seconds, the island stays playable and you can try again.
 
 When adding an action, test it with a cold cache, delayed artwork and a failed request. The actor should keep a visible pose through each change of sheet. Recheck the closest phone zoom and reduced motion. In [Sprite Studio](https://masynnay.com/world/sprites), pause and step through the launch, flight and landing frames.
 

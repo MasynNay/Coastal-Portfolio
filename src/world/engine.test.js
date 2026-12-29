@@ -1364,34 +1364,79 @@ test("stopping and restarting keeps the planted leg phase while footsteps follow
     game.dispose();
   }
 });
-test("the cold launch waits briefly for a decoder, then advances even if the image fails", async () => {
-  const game = createWorld(document.createElement("div"), {});
+test("an immediate Q waits for every sheet, then plays from takeoff even on a slow connection", async () => {
+  const onStatus = jest.fn();
+  const game = createWorld(document.createElement("div"), { onStatus });
   try {
     await Promise.resolve();
     game.setCharacter("outfit:home");
     frame(16);
-    mockScene.poseReady = jest.fn(() => false);
+    const ready = new Set(["glide-launch"]);
+    mockScene.poseReady = (id) => ready.has(id);
     const origin = { ...draws.at(-1).position };
     game.ability();
     frame(0);
-    for (let i = 0; i < 5; i++) frame(100);
-    expect(mockScene.poseReady).toHaveBeenCalledWith("glide-launch");
-    const effect = draws.at(-1).abilityEffect;
-    expect(effect.waited).toBeCloseTo(500);
+    for (let i = 0; i < 10; i++) frame(200);
+    ready.add("ability-glide");
+    for (let i = 0; i < 15; i++) frame(200);
+    expect(draws.at(-1).abilityEffect).toBeNull();
+    expect(draws.at(-1).position).toEqual(origin);
+    expect(onStatus.mock.calls.at(-1)[0].preparingAction).toBe(true);
     game.freeze(true);
+    ready.add("glide-land");
     frame(500);
-    expect(effect.waited).toBeCloseTo(500);
+    expect(draws.at(-1).abilityEffect).toBeNull();
     game.freeze(false);
-    for (let i = 0; i < 11; i++) frame(100);
-    expect(effect.waited).toBeCloseTo(700);
+    frame(100);
+    const start = draws.at(-1);
+    expect(start.abilityEffect.kind).toBe("glide");
+    expect(start.abilityEffect.started).toBe(start.worldTime);
+    expect(onStatus.mock.calls.at(-1)[0].preparingAction).toBe(false);
+    for (let i = 0; i < 15; i++) frame(100);
     expect(draws.at(-1).position).not.toEqual(origin);
-    for (let i = 0; i < 35; i++) frame(100);
+    for (let i = 0; i < 25; i++) frame(100);
     expect(draws.at(-1).abilityEffect).toBeNull();
     expect(draws.at(-1).position).toEqual(origin);
   } finally {
     game.dispose();
   }
 });
+test.each(["walk", "switch", "failure", "timeout"])(
+  "a pending animation cannot hijack the player after %s",
+  async (reason) => {
+    const onEvent = jest.fn();
+    const game = createWorld(document.createElement("div"), { onEvent });
+    try {
+      await Promise.resolve();
+      game.setCharacter("outfit:home");
+      frame(16);
+      mockScene.poseReady = () => false;
+      game.ability();
+      frame(16);
+      if (reason === "walk")
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "d", code: "KeyD" }),
+        );
+      if (reason === "switch") game.setCharacter("ezra");
+      if (reason === "failure") mockScene.poseFailed = () => true;
+      for (let i = 0; i < (reason === "timeout" ? 16 : 2); i++) frame(1000);
+      mockScene.poseReady = () => true;
+      frame(50);
+      expect(draws.at(-1).abilityEffect).toBeNull();
+      const errors = onEvent.mock.calls.filter(
+        ([event]) => event.type === "notice" && event.message.includes("load"),
+      );
+      expect(errors).toHaveLength(
+        ["failure", "timeout"].includes(reason) ? 1 : 0,
+      );
+      expect(game.performMove("hop")).toBe(true);
+      frame(20);
+      expect(draws.at(-1).abilityEffect.kind).toBe("move");
+    } finally {
+      game.dispose();
+    }
+  },
+);
 test("a gesture pauses with the island, cannot replace a running action and cancels on switching explorers", async () => {
   const game = createWorld(document.createElement("div"), {});
   try {
