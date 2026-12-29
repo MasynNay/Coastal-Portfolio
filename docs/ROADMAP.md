@@ -6,6 +6,14 @@ The homepage, both design studies, desktop profile and island About room use the
 
 Mountain Medical is now the current role shown throughout the portfolio. Syracuse City ended December 24, 2026. Career-content changes are intentionally paused here. Add new Mountain Medical examples only after Masyn confirms the work, tools and outcomes. Use a fresh PDF when the history changes.
 
+## Game Mode animation
+
+On land, open **Choose character** and try **Double hop**, **Jump spin** or **Side flip**. All 15 appearances support these moves. Try them in **Open Wardrobe → Preview action** to check an outfit in motion. With the Airbender equipped, press **Q** in an open area to launch, bank through a circle and land.
+
+When adding an action, test it with a cold cache, delayed artwork and a failed request. The actor should keep a visible pose through each change of sheet. Recheck the closest phone zoom and reduced motion. In [Sprite Studio](https://masynnay.com/world/sprites), pause and step through the launch, flight and landing frames.
+
+Future ideas include matching footprints to wet sand, adding water ripples at the shoreline and letting players choose a wave or bow when they greet someone.
+
 ## Game Mode cards
 
 Open **Inventory → Card Collection → Shop**. Choose a slot, collect free packs and use the tray to start a tear. A complete tear saves the five cards before the wrapper falls away. Finish the flips to see a recap. A partial tear leaves the pack sealed. The binder opens on owned cards when possible, with nine pockets per page, a set selector, favorites and a page jump. See [card collection controls](CardCollection.md) for shortcuts and save behavior.

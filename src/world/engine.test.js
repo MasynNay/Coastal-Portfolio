@@ -1364,3 +1364,61 @@ test("stopping and restarting keeps the planted leg phase while footsteps follow
     game.dispose();
   }
 });
+test("the cold launch waits briefly for a decoder, then advances even if the image fails", async () => {
+  const game = createWorld(document.createElement("div"), {});
+  try {
+    await Promise.resolve();
+    game.setCharacter("outfit:home");
+    frame(16);
+    mockScene.poseReady = jest.fn(() => false);
+    const origin = { ...draws.at(-1).position };
+    game.ability();
+    frame(0);
+    for (let i = 0; i < 5; i++) frame(100);
+    expect(mockScene.poseReady).toHaveBeenCalledWith("glide-launch");
+    const effect = draws.at(-1).abilityEffect;
+    expect(effect.waited).toBeCloseTo(500);
+    game.freeze(true);
+    frame(500);
+    expect(effect.waited).toBeCloseTo(500);
+    game.freeze(false);
+    for (let i = 0; i < 11; i++) frame(100);
+    expect(effect.waited).toBeCloseTo(700);
+    expect(draws.at(-1).position).not.toEqual(origin);
+    for (let i = 0; i < 35; i++) frame(100);
+    expect(draws.at(-1).abilityEffect).toBeNull();
+    expect(draws.at(-1).position).toEqual(origin);
+  } finally {
+    game.dispose();
+  }
+});
+test("a gesture pauses with the island, cannot replace a running action and cancels on switching explorers", async () => {
+  const game = createWorld(document.createElement("div"), {});
+  try {
+    await Promise.resolve();
+    game.setCharacter("outfit:home");
+    frame(16);
+    expect(game.performMove("unknown")).toBe(false);
+    expect(game.performMove("flip")).toBe(true);
+    frame(100);
+    expect(draws.at(-1).abilityEffect.asset).toBe(
+      "costume-airbender-board-trick",
+    );
+    const origin = draws.at(-1).position;
+    game.freeze(true);
+    frame(2200);
+    game.freeze(false);
+    frame(100);
+    expect(game.performMove("hop")).toBe(false);
+    expect(draws.at(-1).abilityEffect.move).toBe("flip");
+    for (let i = 0; i < 15; i++) frame(100);
+    expect(draws.at(-1).abilityEffect).toBeNull();
+    expect(draws.at(-1).position).toEqual(origin);
+    expect(game.performMove("spin")).toBe(true);
+    game.setCharacter("mi-shell");
+    frame(16);
+    expect(draws.at(-1).abilityEffect).toBeNull();
+  } finally {
+    game.dispose();
+  }
+});

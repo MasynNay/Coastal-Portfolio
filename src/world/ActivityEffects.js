@@ -6,7 +6,7 @@ import { artwork } from "./art";
 import { drawAbility } from "./AbilityEffects";
 // Small effects share the scene projection and simulation clock. They pause with
 // dialogs and never need independent animation loops or background timers.
-export function drawActivities(ctx, at, unit, state) {
+export function drawActivities(ctx, at, unit, state, reduced = false) {
   ctx.save();
   for (const web of state.webEffects || []) {
     const t = Math.min(1, (state.worldTime - web.started) / 1000);
@@ -136,7 +136,7 @@ export function drawActivities(ctx, at, unit, state) {
     }
   }
   if (!state.salute)
-    drawAbility(ctx, at, unit, state.abilityEffect, state.worldTime);
+    drawAbility(ctx, at, unit, state.abilityEffect, state.worldTime, reduced);
   const duck = state.duckPlay;
   if (duck && !duck.done) {
     for (const member of duck.members || [{ duck: duck.duck }]) {

@@ -1,3 +1,5 @@
+import { planGlide, glideVisual } from "./Glide";
+import { startAbility } from "./Abilities";
 import { createCanvasScene } from "./PixelScene";
 import sheets from "./SpriteSheets.json";
 import { drawSprite } from "./art";
@@ -5,6 +7,7 @@ import { personHeight, runSpeed } from "./Movement";
 import { advanceGait } from "./Gait";
 import { roamingAnimals } from "./Roaming";
 let mockMissing = new Set();
+const mockSlow = new Set();
 const mockLoads = jest.fn();
 jest.mock("./TownTerrain", () => ({
   createTownTerrain: () => ({ draw: jest.fn(), dispose: jest.fn() }),
@@ -32,7 +35,7 @@ jest.mock("./art", () => {
         mockMissing.has(id) ? undefined : { width: 1024, height: 1152 },
       load: async (id) => {
         mockLoads(id);
-        mockMissing.delete(id);
+        if (!mockSlow.has(id)) mockMissing.delete(id);
       },
       clear: () => {},
     }),
@@ -42,6 +45,7 @@ jest.mock("./art", () => {
 let scene;
 beforeEach(() => {
   mockMissing = new Set();
+  mockSlow.clear();
   mockLoads.mockClear();
   const ctx = new Proxy(
     {
@@ -329,4 +333,53 @@ test("Retina backing resolution stays sharp without changing world hit coordinat
   } finally {
     Object.defineProperty(window, "devicePixelRatio", descriptor);
   }
+});
+test("a glide draws the same explorer on every cold phase, and keeps the launch, wings, landing and walk ready", () => {
+  const effect = planGlide(
+    startAbility(
+      { id: "masyn", outfit: "home", direction: 0, ...state.position },
+      0,
+    ),
+    () => true,
+  );
+  const sheetIds = ["glide-launch", "ability-glide", "glide-land"];
+  for (const worldTime of [100, 960, 3400]) {
+    drawSprite.mockClear();
+    const pose = glideVisual(effect, worldTime);
+    mockMissing.add(pose.asset);
+    // The second lookup in the same frame must also see the slow sheet as pending.
+    mockSlow.add(pose.asset);
+    const input = {
+      ...state,
+      position: pose,
+      worldTime,
+      outfit: "home",
+      abilityEffect: effect,
+    };
+    scene.draw(input, worldTime);
+    expect(
+      drawn().filter(
+        (name) => sheetIds.includes(name) || name === "costume-airbender",
+      ),
+    ).toEqual(["costume-airbender"]);
+    drawSprite.mockClear();
+    mockSlow.clear();
+    mockMissing.delete(pose.asset);
+    scene.draw(input, worldTime);
+    expect(drawn()).toContain(pose.asset);
+  }
+});
+test("selecting a glider warms all phases before Q without loading other outfits' abilities", () => {
+  for (const id of [
+    "glide-launch",
+    "ability-glide",
+    "glide-land",
+    "ability-arrow",
+  ])
+    mockMissing.add(id);
+  scene.draw({ ...state, outfit: "home" }, 1000);
+  expect(mockLoads.mock.calls.map(([id]) => id)).toEqual(
+    expect.arrayContaining(["glide-launch", "ability-glide", "glide-land"]),
+  );
+  expect(mockLoads).not.toHaveBeenCalledWith("ability-arrow");
 });

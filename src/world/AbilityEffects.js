@@ -3,14 +3,14 @@ import { glideVisual } from "./Glide";
 
 // Lightweight props and particles extend the hand-drawn action sheets. All
 // effects use the world's paused clock; nothing survives travel or a skin change.
-export function drawAbility(ctx, at, unit, effect, time) {
+export function drawAbility(ctx, at, unit, effect, time, reduced = false) {
   if (!abilityActive(effect, time) || !effect.asset) return;
   const age = time - effect.started;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const glide = glideVisual(effect, time);
-  if (glide && glide.lift > 0.1) {
+  if (glide && glide.lift > 0.1 && !reduced) {
     const p = at(glide.x, glide.z);
     ctx.strokeStyle = "#d8f4eb88";
     ctx.lineWidth = Math.max(1, unit * 0.035);
@@ -87,6 +87,25 @@ export function drawAbility(ctx, at, unit, effect, time) {
     }
   }
   const projectile = abilityProjectile(effect, time);
+  if (projectile && !reduced) {
+    // Sample the actual release path. Trails also reverse on the return arc.
+    ctx.save();
+    ctx.strokeStyle = effect.kind === "trident" ? "#92f8e3" : "#fff5c9";
+    for (let i = 1; i <= 7; i++) {
+      const before = abilityProjectile(effect, time - 20 * i);
+      if (!before) break;
+      const after = abilityProjectile(effect, time - 20 * (i - 1));
+      const a = at(before.x, before.z),
+        b = at(after.x, after.z);
+      ctx.globalAlpha = (1 - i / 8) * 0.58 * projectile.alpha;
+      ctx.lineWidth = Math.max(1, (1 - i / 8) * unit * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - unit * (1.08 + before.lift));
+      ctx.lineTo(b.x, b.y - unit * (1.08 + after.lift));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (projectile) {
     const p = at(projectile.x, projectile.z);
     ctx.globalAlpha = projectile.alpha;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import WardrobePreview from "./WardrobePreview";
+import { moves } from "./CharacterMoves";
 import { characterAsset } from "./Wardrobe";
 import { artwork } from "./art";
 import PatchEditor, { StitchSample } from "./PatchEditor";
@@ -172,6 +173,9 @@ export default function WardrobeStudio({
     pose: "Still",
     walk: "Walk",
     run: "Run",
+    ...Object.fromEntries(
+      Object.entries(moves).map(([id, move]) => [id, move.label]),
+    ),
     climb: "Climb",
     wave: "Wave",
     salute: "Salute",
@@ -180,7 +184,11 @@ export default function WardrobeStudio({
     "board-ride": "Board",
     "water-ride": "Seated",
   }).filter(
-    ([id]) => ["pose", "walk"].includes(id) || artwork[asset + "-" + id],
+    ([id]) =>
+      ["pose", "walk"].includes(id) ||
+      (Object.hasOwn(moves, id)
+        ? artwork[asset + "-board-trick"]
+        : artwork[asset + "-" + id]),
   );
   const motion = actions.some(([id]) => id === action) ? action : "pose";
   const fixedView =
@@ -423,7 +431,13 @@ export default function WardrobeStudio({
               <option value={-1}>Turntable</option>
             </select>
           </label>
-          <button className="wardrobe-zoom" onClick={() => setZoom(!zoom)}>
+          <button
+            className="wardrobe-zoom"
+            onClick={() => {
+              if (Object.hasOwn(moves, motion)) setAction("pose");
+              setZoom(!zoom);
+            }}
+          >
             {zoom ? "Full view" : "Close-up"}
           </button>
         </div>

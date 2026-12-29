@@ -80,8 +80,18 @@ export function glideVisual(effect, time) {
       direction,
       lift: 0.95 * ease(Math.max(0, (age - 250) / (glideTakeoffMs - 250))),
     };
-  if (age < glideLandingMs)
+  if (age < glideLandingMs) {
+    const t = (age - glideTakeoffMs) / (glideLandingMs - glideTakeoffMs);
+    const turn = ease(t) * Math.PI * 2;
+    // Banking follows the projected turn, with level wings at both handoffs.
+    const speed = 4 * t * (1 - t);
     return {
+      bank:
+        effect.turn *
+        0.14 *
+        speed *
+        Math.cos(effect.circleAngle + effect.turn * turn),
+      speed,
       phase: "gliding",
       asset: "ability-glide",
       frame:
@@ -93,8 +103,9 @@ export function glideVisual(effect, time) {
         effect,
         (age - glideTakeoffMs) / (glideLandingMs - glideTakeoffMs),
       ),
-      lift: 0.95 + Math.sin((age - glideTakeoffMs) / 350) * 0.04,
+      lift: 0.95 + Math.sin(turn * 2) * 0.065 * speed,
     };
+  }
   const t = (age - glideLandingMs) / (glideDurationMs - glideLandingMs);
   return {
     phase: "landing",
@@ -108,4 +119,79 @@ export function glideVisual(effect, time) {
     direction,
     lift: 0.95 * (1 - ease(Math.min(1, t * 1.5))),
   };
+}
+// Hold the launch point in the middle of a wide view. At close zoom, pan
+// only as far as needed for the wingtips, headroom and ground shadow.
+// Ease any temporary zoom correction back out while the rider touches down.
+export function glideCamera(
+  focus,
+  unit,
+  width,
+  height,
+  viewY,
+  pose,
+  bodyHeight,
+) {
+  if (!pose?.lift) return { focus, unit };
+  const blend = ease(Math.min(1, pose.lift / 0.9));
+  const wings = bodyHeight * 1.34,
+    rise = bodyHeight * 1.92 + pose.lift;
+  const fit = Math.min(
+    unit,
+    width / (2 * wings + 0.25),
+    height / (rise + 0.65),
+  );
+  const scale = unit + (fit - unit) * blend;
+  const limit = (n, lo, hi) =>
+    lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, n));
+  const safeX = Math.max(0, width / (2 * scale) - wings);
+  const x = pose.x - limit(pose.x - focus.x, -safeX, safeX);
+  const z =
+    pose.z -
+    limit(
+      pose.z - focus.z,
+      rise - (height * viewY) / scale,
+      (height * (1 - viewY)) / scale - 0.5,
+    );
+  return {
+    unit: scale,
+    focus: {
+      x: focus.x + (x - focus.x) * blend,
+      z: focus.z + (z - focus.z) * blend,
+    },
+  };
+}
+// Two tapered slipstreams follow the last 350 ms of real orbit positions.
+// Render behind the player, with no history to leak across pauses or travel.
+export function drawSlipstream(ctx, at, unit, effect, now, pose) {
+  if (!pose?.speed) return;
+  ctx.save();
+  ctx.strokeStyle = "#d7fff7";
+  ctx.lineCap = "round";
+  const points = [];
+  for (let i = 0; i <= 12; i++) {
+    const sample = glideVisual(effect, now - i * 29);
+    if (sample?.phase !== "gliding") break;
+    points.push({ ...at(sample.x, sample.z), lift: sample.lift });
+  }
+  for (const side of [-1, 1]) {
+    let last = null;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i],
+        u = i / 12;
+      const x = p.x + unit * side * (0.52 + u * 0.35);
+      const y =
+        p.y - unit * (p.lift + 1.35 + side * 0.17 + Math.sin(u * 5) * 0.11);
+      if (last) {
+        ctx.lineWidth = Math.max(1, unit * 0.065 * (1 - u));
+        ctx.globalAlpha = 0.65 * pose.speed * (1 - u);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      last = { x, y };
+    }
+  }
+  ctx.restore();
 }

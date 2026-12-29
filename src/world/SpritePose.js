@@ -12,24 +12,45 @@ export default function SpritePose({
   frame = null,
   label = "Character sprite",
 }) {
-  const [time, setTime] = useState(0);
+  const [clock, setClock] = useState({ asset, time: 0 });
+  const time = clock.asset === asset ? clock.time : 0;
   const sheet =
     sheets[asset] ||
     sheets[asset.replace(/-(run|fish|surf|call|ride|land|emote)$/, "")] ||
     sheets.masyn;
-  useEffect(() => setTime(0), [asset]);
+
   // Keep UI preview sizes stable when a source atlas gains detail.
   if (sheet.detailVersion) scale /= sheet.detailScale || 2;
   useEffect(() => {
     if (!playing) return;
-    const step = Math.min(50, sheet.frameMs || 50);
-    const timer = setInterval(
-      () => setTime((t) => t + step * playbackRate),
-      step,
-    );
-    return () => clearInterval(timer);
-  }, [playing, sheet.frameMs, playbackRate]);
-  const pose = spriteFrame(sheet, direction, playing || frame !== null, time),
+    // Follow elapsed time at the sheet cadence. Background tabs suspend
+    // naturally and a paused preview retains the exact frame on screen.
+    let handle,
+      last = performance.now(),
+      carry = 0;
+    const tick = (now) => {
+      carry += Math.max(0, Math.min(90, now - last)) * playbackRate;
+      last = now;
+      const interval = sheet.frameMs || 90;
+      if (carry >= interval) {
+        const advance = Math.floor(carry / interval) * interval;
+        carry -= advance;
+        setClock((c) => ({
+          asset,
+          time: (c.asset === asset ? c.time : 0) + advance,
+        }));
+      }
+      handle = requestAnimationFrame(tick);
+    };
+    handle = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(handle);
+  }, [playing, asset, sheet.frameMs, playbackRate]);
+  const pose = spriteFrame(
+      sheet,
+      direction,
+      playing || time > 0 || frame !== null,
+      time,
+    ),
     column = frame ?? pose.column;
   const previewWidth = sheet.previewWidth || sheet.cw;
   const cell = pose.row * (sheet.columns || 4) + column;

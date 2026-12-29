@@ -1278,3 +1278,41 @@ button.world-progress:focus-visible {
     justify-self: center;
   }
 }
+.island-moves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.world-wardrobe .island-moves button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #739b9366;
+  background: #17343e;
+  color: #fff3db;
+  min-height: 50px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 3px;
+}
+.island-moves svg {
+  width: 32px;
+  fill: none;
+  stroke: #f3c178;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+.world-wardrobe .island-moves button:is(:hover, :focus-visible) {
+  border-color: #f3c178;
+  background: #245058;
+}
+@media (max-width: 570px) {
+  .world-wardrobe .island-moves button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+  }
+}

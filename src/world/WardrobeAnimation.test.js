@@ -141,3 +141,23 @@ test("accessories follow the head and the scarf animates below the face only dur
     render(0, "walk", "none", "beanie").map((i) => i + 3),
   );
 });
+test.each(["spin", "hop", "flip"])(
+  "wardrobe %s uses the island's timed poses and returns to the first angle",
+  (action) => {
+    const sheet = artwork["masyn-board-trick"];
+    const { count, frames } = previewTiming(sheet, action, -1);
+    expect(count).toBe(8 * frames);
+    const seen = new Set();
+    for (let i = 0; i < count; i++) {
+      const pose = previewPose(sheet, action, -1, i);
+      seen.add(pose.view);
+      const frame = spriteFrame(sheet, pose.view, true, pose.time);
+      expect(frame.column).toBeLessThan(sheet.cycleFrames);
+      expect(pose.lift).toBeGreaterThanOrEqual(0);
+    }
+    expect(seen.size).toBe(8);
+    expect(previewPose(sheet, action, -1, count)).toEqual(
+      previewPose(sheet, action, -1, 0),
+    );
+  },
+);

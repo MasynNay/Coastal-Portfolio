@@ -53,6 +53,7 @@ import { walkSpeed, runSpeed } from "./Movement";
 import { advanceGait } from "./Gait";
 import { familyGreeting } from "./Interactions";
 import { characterSelection } from "./Wardrobe";
+import { beginMove } from "./CharacterMoves";
 import { cleanLook, readWardrobes, saveWardrobes } from "./CustomWardrobe";
 import { createFishingSequence } from "./Fishing";
 import { surfEntry, isWater, isWaterSurface, axolotlColors } from "./Surf";
@@ -1172,6 +1173,26 @@ export function createWorld(host, callbacks) {
       });
     }
   }
+  function performMove(name) {
+    if (
+      frozen ||
+      loading ||
+      travelInProgress ||
+      surfing ||
+      rest.active() ||
+      fishingPhase ||
+      activityBusy() ||
+      skySalute.active() ||
+      abilityActive(abilityEffect, worldTime)
+    )
+      return false;
+    const move = beginMove(name, character, outfit, direction, worldTime);
+    if (!move) return false;
+    stop();
+    abilityEffect = move;
+    requestDraw();
+    return true;
+  }
   function useAbility() {
     if (skySalute.active()) return;
     if (playground.active()) {
@@ -1288,6 +1309,25 @@ export function createWorld(host, callbacks) {
     if (!frozen && !loading && !saluting) rideTime += dt * 1000;
     if (saluting && abilityEffect && !frozen)
       abilityEffect.started += dt * 1000;
+    // A first press can beat the decoder. Hold just the opening pose for
+    // at most 700 ms. Don't freeze the rest of the island or delay a warm Q.
+    if (
+      !saluting &&
+      !frozen &&
+      !loading &&
+      abilityEffect &&
+      ["glide", "tumbling", "move"].includes(abilityEffect.kind) &&
+      worldTime - dt * 1000 <= abilityEffect.started + 0.001
+    ) {
+      const first =
+        abilityEffect.kind === "glide" ? "glide-launch" : abilityEffect.asset;
+      if (scene.poseReady?.(first) === false) {
+        const waited = abilityEffect.waited || 0;
+        const hold = Math.min(700 - waited, dt * 1000);
+        abilityEffect.waited = waited + hold;
+        abilityEffect.started += hold;
+      }
+    }
     if (abilityEffect && !abilityActive(abilityEffect, worldTime)) {
       const landing = tumblingPose(abilityEffect, worldTime);
       if (landing) position = { x: landing.x, z: landing.z };
@@ -1812,6 +1852,7 @@ export function createWorld(host, callbacks) {
       requestDraw();
       return true;
     },
+    performMove,
     ability: useAbility,
     leavePlayground,
     endRide() {
@@ -1911,7 +1952,7 @@ export function createWorld(host, callbacks) {
       stop();
       ++loadVersion;
       if (disposed) return;
-      // All character sheets are loaded with the town; selection is immediate.
+      // The renderer swaps to the new pose as soon as its atlas is ready.
       character = selection.character;
       if (selection.outfit && customLooks[character]?.enabled) {
         customLooks = saveWardrobes({

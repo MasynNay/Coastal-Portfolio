@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { artwork, drawSprite } from "./art";
+import { personHeight } from "./Movement";
 import { imageSource } from "./ImageSource";
+import { moves, movePose, drawContact } from "./CharacterMoves";
 import { activityAsset } from "./Wardrobe";
 import {
   gaitTimeForSheet,
@@ -12,6 +14,15 @@ import {
 // Preview the same poses, direction rows and contact timing used on the
 // island. A turntable shows one complete cycle at each of the eight angles.
 export function previewTiming(sheet, action, direction) {
+  if (Object.hasOwn(moves, action)) {
+    const duration = moves[action].duration,
+      frames = Math.ceil((duration * 60) / 1000);
+    return {
+      frames,
+      interval: duration / frames,
+      count: frames * (direction === -1 ? 8 : 1),
+    };
+  }
   const still = action === "pose";
   const frames = still
     ? 1
@@ -31,13 +42,34 @@ export function previewTiming(sheet, action, direction) {
   };
 }
 
-export function previewPose(sheet, action, direction, step) {
+export function previewPose(sheet, action, direction, step, bodyHeight = 2.25) {
   const { frames, interval } = previewTiming(sheet, action, direction);
+  const view = direction === -1 ? Math.floor(step / frames) % 8 : direction;
+  if (Object.hasOwn(moves, action)) {
+    const pose = movePose(
+      {
+        kind: "move",
+        move: action,
+        direction: view,
+        started: 0,
+        duration: moves[action].duration,
+      },
+      (step % frames) * interval,
+      sheet,
+    );
+    return {
+      view: pose.direction,
+      time: pose.time,
+      lift: pose.lift / bodyHeight,
+      impact: pose.impact,
+      motion: { rotate: pose.rotation, pivot: 0.46 },
+    };
+  }
   const phase = (step % frames) / frames;
   const gait = phase * walkCycleMs;
   const motion = action === "run" || action === "walk";
   return {
-    view: direction === -1 ? Math.floor(step / frames) % 8 : direction,
+    view,
     time: motion ? gaitTimeForSheet(sheet, gait) : (step % frames) * interval,
     lift: motion ? runningContactLift(sheet, true, gait, 1) : 0,
   };
@@ -82,7 +114,14 @@ export default memo(function WardrobePreview({
     () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   );
   const [rate, setRate] = useState(1);
-  const asset = activityAsset(character, look.base, action, artwork);
+  const gesture = Object.hasOwn(moves, action);
+  const stature = personHeight(character);
+  const asset = activityAsset(
+    character,
+    look.base,
+    gesture ? "board-trick" : action,
+    artwork,
+  );
   const sheet = artwork[asset];
   const { count, interval } = previewTiming(sheet, action, direction);
   useEffect(() => {
@@ -105,24 +144,41 @@ export default memo(function WardrobePreview({
       return;
     }
     const moving = action !== "pose";
-    const height = crop
-      ? 378
-      : zoom
-        ? 460
-        : thumbnail
-          ? 186
-          : action === "bike-mach"
-            ? 144
-            : 166;
+    const height = gesture
+      ? Math.round(202 / (1.2 + 1.42 / stature))
+      : crop
+        ? 378
+        : zoom
+          ? 460
+          : thumbnail
+            ? 186
+            : action === "bike-mach"
+              ? 144
+              : 166;
     let previous = -1;
     function paint() {
       const step = Math.floor(position.current);
       if (step === previous) return;
       previous = step;
       if (slider.current) slider.current.value = String(step);
-      const { view, time, lift } = previewPose(sheet, action, direction, step);
+      const { view, time, lift, motion, impact } = previewPose(
+        sheet,
+        action,
+        direction,
+        step,
+        stature,
+      );
       context.clearRect(0, 0, 280, 240);
-      if (!zoom && !thumbnail) {
+      if (gesture)
+        drawContact(
+          context,
+          { x: 140, y: 212 },
+          height / stature,
+          stature,
+          lift * stature,
+          impact,
+        );
+      else if (!zoom && !thumbnail) {
         context.fillStyle = "#08262166";
         context.beginPath();
         context.ellipse(
@@ -141,19 +197,21 @@ export default memo(function WardrobePreview({
         loaded.image,
         sheet,
         140,
-        (crop
-          ? { top: 298, bottom: 208, head: 415 }[crop]
-          : zoom
-            ? 320
-            : thumbnail
-              ? 215
-              : 212) -
+        (gesture
+          ? 212
+          : crop
+            ? { top: 298, bottom: 208, head: 415 }[crop]
+            : zoom
+              ? 320
+              : thumbnail
+                ? 215
+                : 212) -
           lift * height,
         (height * sheet.ch) / sheet.bodyHeight,
         view,
         moving,
         time,
-        undefined,
+        motion,
         1,
         look,
       );
@@ -183,6 +241,8 @@ export default memo(function WardrobePreview({
     direction,
     action,
     zoom,
+    gesture,
+    stature,
     crop,
     thumbnail,
     paused,

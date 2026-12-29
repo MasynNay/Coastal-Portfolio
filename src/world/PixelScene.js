@@ -39,9 +39,12 @@ import { fishSpecies } from "./Fish";
 import { terrariumSpecies } from "./Bugs";
 import { drawTricks, drawPassing } from "./TrickEffects";
 import { bikes, bikeHeight } from "./Bikes";
-import { glideVisual } from "./Glide";
+import { glideVisual, glideCamera, drawSlipstream } from "./Glide";
+import { isSand } from "./Coast";
+import { movePose, drawContact, drawStride } from "./CharacterMoves";
+import { createActorArt } from "./ActorArt";
 import { tumblingPose } from "./Tumbling";
-import { abilityActive, abilityColumn } from "./Abilities";
+import { abilityActive, abilityColumn, characterAbility } from "./Abilities";
 import { drawFishingLine } from "./FishingLine";
 import { fishingPoseTime } from "./Fishing";
 import { personHeight, animalHeight } from "./Movement";
@@ -78,7 +81,9 @@ export function createCanvasScene(host, invalidate = () => {}) {
   canvas.setAttribute("aria-label", "Pixel-art portfolio village");
   canvas.tabIndex = 0;
   host.appendChild(canvas);
-  const art = createArtCache(),
+  const actorArt = createActorArt(artwork);
+  const failures = new Map();
+  const art = createArtCache({ prepare: actorArt.prepare }),
     pixels = new Map(),
     requested = new Map();
   const bugArt = new Set(terrariumSpecies.map((s) => s.art));
@@ -121,15 +126,25 @@ export function createCanvasScene(host, invalidate = () => {}) {
     const original = art.get(id),
       sheet = artwork[id];
     if (!original || !sheet) {
-      if (sheet && requested.get(id) !== version) {
+      const last = failures.get(id);
+      if (
+        sheet &&
+        requested.get(id) !== version &&
+        (!last || last.retry <= performance.now())
+      ) {
         requested.set(id, version);
         art
           .load(id)
           .then(() => {
+            failures.delete(id);
             if (!disposed) invalidate();
           })
           .catch((error) => {
-            if (!disposed) console.error(error);
+            if (!disposed) {
+              const delay = Math.min(30000, (last?.delay || 500) * 2);
+              failures.set(id, { delay, retry: performance.now() + delay });
+              if (!last) console.error(error);
+            }
           })
           .finally(() => {
             // An evicted image must be loadable again on the next visit.
@@ -262,40 +277,22 @@ export function createCanvasScene(host, invalidate = () => {}) {
     lift = 0,
     human = false,
     motion = null,
+    base,
   ) {
-    let img = image(id);
-    if (!img && id.startsWith("goose-") && id.endsWith("-swim")) {
-      id = id.slice(0, -5);
-      img = image(id);
+    let resolved = actorArt.resolve(id, image, base);
+    if (!resolved && id.startsWith("goose-") && id.endsWith("-swim")) {
+      resolved = actorArt.resolve(id.slice(0, -5), image);
     }
-    // Keep the matching walking body visible while its run atlas is decoding.
-    // New or uncached costumes must never disappear on the first Shift press.
-    if (!img && id.endsWith("-run")) {
-      id = id.slice(0, -4);
-      img = image(id);
+    if (!resolved) return;
+    id = resolved.id;
+    const img = resolved.image;
+    let sheet = resolved.sheet;
+    if (resolved.still) {
+      moving = false;
+      time = 0;
     }
-    if (
-      !img &&
-      /-(board-trick|wake-ride|board-ride|water-ride|bike-acro|bike-mach|fish-surf|fish|surf)$/.test(
-        id,
-      )
-    ) {
-      id = id.replace(
-        /-(board-trick|wake-ride|board-ride|water-ride|bike-acro|bike-mach|fish-surf|fish|surf)$/,
-        "",
-      );
-      img = image(id);
-    }
-    const sheet =
-      artwork[id]?.action === "fish" &&
-      !artwork[id].illustratedRod &&
-      !artwork[id].rootAligned
-        ? {
-            ...artwork[id],
-            bodyOnly: true,
-          }
-        : artwork[id];
-    if (!img) return;
+    if (sheet.action === "fish" && !sheet.illustratedRod && !sheet.rootAligned)
+      sheet = { ...sheet, bodyOnly: true };
     if (
       saluting &&
       image(saluting.asset) &&
@@ -597,6 +594,19 @@ export function createCanvasScene(host, invalidate = () => {}) {
         ? Math.max(13, Math.min(width / 27, height / 22))
         : Math.max(width < 600 ? 28 : 13, Math.min(width / 25, height / 17))) *
       zoom;
+    const glide = state.salute
+      ? null
+      : glideVisual(state.abilityEffect, state.worldTime);
+    if (glide)
+      ({ focus, unit } = glideCamera(
+        focus,
+        unit,
+        width,
+        height,
+        viewY,
+        glide,
+        personHeight(state.character),
+      ));
     if (state.axolotlRace) {
       // Frame all five lanes on phones and wide monitors without overwriting
       // the visitor's normal zoom preference. The pier view returns afterward.
@@ -810,13 +820,34 @@ export function createCanvasScene(host, invalidate = () => {}) {
       }
     const playerDance = state.grove?.rider ? null : state.grove;
     const costume = playerPose({ ...state, grove: playerDance });
-    if (state.character === "fallyn" && !state.outfit) image("fallyn-tumbling");
+    // Warm only the currently selected action. Launch, orbit, landing and
+    // the returning body must survive the same frame's cache eviction pass.
+    image(saluteBase);
+    const ability = characterAbility(
+      state.character,
+      state.outfit,
+      state.surfing,
+    );
+    if (ability?.kind === "glide") {
+      image("glide-launch");
+      image("ability-glide");
+      image("glide-land");
+    } else if (ability?.asset) image(ability.asset);
+    if (flight > time) image("duck-flight");
     if (artwork[costume]?.action === "walk") {
       if (artwork[costume + "-run"]) image(costume + "-run");
       if (artwork[costume + "-conduct"]) image(costume + "-conduct");
     }
     image(saluteBase + "-salute");
-    const glide = glideVisual(state.abilityEffect, state.worldTime);
+    image(saluteBase + "-board-trick");
+    const move = state.salute
+      ? null
+      : movePose(
+          state.abilityEffect,
+          state.worldTime,
+          artwork[costume],
+          reduceMotion?.matches,
+        );
     const tumble = tumblingPose(state.abilityEffect, state.worldTime);
     const cycling = state.bikeRide?.phase === "riding";
     const acting =
@@ -948,12 +979,15 @@ export function createCanvasScene(host, invalidate = () => {}) {
         id: state.character,
         ...state.position,
         art: costume,
+        // In the air the character clears the furniture and roof layers.
+        sortZ: glide || move ? Infinity : undefined,
         h: personHeight(state.character),
         direction: state.salute
           ? 0
-          : (glide?.direction ??
+          : (move?.direction ??
+            glide?.direction ??
             (acting ? state.abilityEffect.direction : state.direction)),
-        lift: glide?.lift ?? tumble?.lift ?? 0,
+        lift: move?.lift ?? glide?.lift ?? tumble?.lift ?? 0,
         moving:
           !!state.salute ||
           acting ||
@@ -962,8 +996,9 @@ export function createCanvasScene(host, invalidate = () => {}) {
           state.surfing ||
           playerDance?.playerFrame != null ||
           !!state.beach?.building,
-        time:
-          playerDance?.playerFrame != null
+        time: move
+          ? move.time
+          : playerDance?.playerFrame != null
             ? authoredFrameTime(artwork[costume], playerDance.playerFrame)
             : state.salute
               ? cycling
@@ -990,20 +1025,14 @@ export function createCanvasScene(host, invalidate = () => {}) {
                           ? time
                           : state.gaitTime,
         player: true,
-        motion:
-          cycling && state.bikeRide.bank
-            ? { rotate: state.bikeRide.bank }
-            : null,
+        motion: move
+          ? { rotate: move.rotation, pivot: 0.46 }
+          : glide?.bank && !reduceMotion?.matches
+            ? { rotate: glide.bank, pivot: 0.7 }
+            : cycling && state.bikeRide.bank
+              ? { rotate: state.bikeRide.bank }
+              : null,
       });
-    if (glide) {
-      const p = at(state.position.x, state.position.z);
-      ctx.save();
-      ctx.fillStyle = "#123b3e3d";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, unit * 0.65, unit * 0.18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
     if (!room) {
       // Some illustrated doors are inset above the building's bottom edge.
       // Their mailboxes keep the real doorway position but paint in front of
@@ -1150,10 +1179,40 @@ export function createCanvasScene(host, invalidate = () => {}) {
                 a.h,
               );
           const motion = a.motion;
-          if (a.motion)
+          if (a.player && (glide || move)) {
+            if (glide && !reduceMotion?.matches)
+              drawSlipstream(
+                ctx,
+                at,
+                unit,
+                state.abilityEffect,
+                state.worldTime,
+                glide,
+              );
+            const impact =
+              glide?.phase === "landing" && !reduceMotion?.matches
+                ? Math.max(
+                    0,
+                    1 -
+                      (state.abilityEffect.duration +
+                        state.abilityEffect.started -
+                        state.worldTime) /
+                        220,
+                  )
+                : move?.impact;
+            drawContact(ctx, at(a.x, a.z), unit, a.h, a.lift, impact);
+          }
+          if (!human && a.motion)
             drawWildlifeContact(ctx, at(a.x, a.z), unit, a, a.motion);
           if (human && ["walk", "run"].includes(artwork[pose.art]?.action)) {
             const ground = at(a.x, a.z);
+            if (
+              !room &&
+              a.moving &&
+              artwork[pose.art].action === "run" &&
+              !reduceMotion?.matches
+            )
+              drawStride(ctx, ground, unit, pose, isSand(a.x, a.z));
             // A small contact shadow keeps the feet anchored to the terrain
             // through the drawn stride, especially on stone paths.
             ctx.fillStyle = `rgba(24, 47, 50, ${0.48 - runLift * 1.5})`;
@@ -1190,6 +1249,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
               (a.player ? playerDance?.bounce || 0 : 0),
             human,
             motion,
+            a.player ? saluteBase : undefined,
           );
           ctx.restore();
         }
@@ -1231,7 +1291,12 @@ export function createCanvasScene(host, invalidate = () => {}) {
       const person = characters.find(
         (c) => c.id === (a.restSpot && a.player ? state.character : a.id),
       );
-      if (!person || a.building || a.hidden || (a.player && flight > time))
+      if (
+        !person ||
+        a.building ||
+        a.hidden ||
+        (a.player && (flight > time || glide || move))
+      )
         continue;
       const name = person.name,
         p = at(a.x + (a.driver?.x ?? 0), a.z),
@@ -1266,7 +1331,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
       }
     }
     ctx.restore();
-    drawActivities(ctx, at, unit, state);
+    drawActivities(ctx, at, unit, state, reduceMotion?.matches);
     if (!room)
       for (const resident of state.residents || []) {
         if (
@@ -1395,8 +1460,9 @@ export function createCanvasScene(host, invalidate = () => {}) {
           ctx.translate(bx, by - unit * 0.5);
           ctx.rotate(f.angle);
           if (layered) {
-            const body = artwork[appearance.body],
-              bodyImage = image(appearance.body);
+            const standby = actorArt.resolve(appearance.body, image);
+            const body = standby?.sheet,
+              bodyImage = standby?.image;
             if (bodyImage && body) {
               ctx.save();
               ctx.imageSmoothingEnabled = !!body.smooth;
@@ -1416,7 +1482,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
                 0,
                 undefined,
                 pixelRatio,
-                customLookForAsset(appearance.body, renderedLooks),
+                customLookForAsset(standby.id, renderedLooks),
               );
               ctx.restore();
             }
@@ -1437,6 +1503,17 @@ export function createCanvasScene(host, invalidate = () => {}) {
             customLookForAsset(id, renderedLooks),
           );
           ctx.restore();
+        } else if (layered) {
+          // Don't leave a hole between pickup and release on a slow connection.
+          sprite(
+            appearance.body,
+            state.position.x,
+            state.position.z,
+            h,
+            2,
+            false,
+            0,
+          );
         }
       }
       if (f.fade) {
@@ -1494,6 +1571,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
       ? "speaking"
       : "idle";
     canvas.dataset.waterTrick = state.waterRide?.trick || "idle";
+    canvas.dataset.move = move ? state.abilityEffect.move : "idle";
     canvas.dataset.glidePhase = glide?.phase || "idle";
     canvas.dataset.npcTricks = JSON.stringify(state.npcTricks || []);
     canvas.dataset.night = (state.night || 0).toFixed(2);
@@ -1552,6 +1630,7 @@ export function createCanvasScene(host, invalidate = () => {}) {
     canvas,
     draw,
     loadTown,
+    poseReady: (id) => !!art.get(id),
     labels: () => labels,
     resize() {
       width = host.clientWidth || window.innerWidth;
@@ -1623,6 +1702,8 @@ export function createCanvasScene(host, invalidate = () => {}) {
       disposed = true;
       pixels.clear();
       requested.clear();
+      failures.clear();
+      actorArt.clear();
       terrain.dispose();
       art.clear();
       canvas.remove();

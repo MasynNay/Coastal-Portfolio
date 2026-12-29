@@ -17,7 +17,11 @@ const actions = [
   ["ride", "Fly"],
   ["land", "Land"],
   ["emote", "Expressions"],
+  ["launch", "Glider takeoff"],
   ["ability", "Outfit action"],
+  ["landing", "Glider landing"],
+  ["conduct", "Conduct"],
+  ["wave", "Wave"],
   ["water-ride", "Boat / jet ski"],
   ["board-ride", "Skateboard"],
   ["board-trick", "Board trick"],
@@ -33,16 +37,25 @@ const abilityArt = (person) => {
   return characterAbility(outfit?.character || person, outfit?.id)?.asset;
 };
 const actionArt = (person, action) =>
-  action === "walk"
-    ? person
-    : action === "ability"
-      ? abilityArt(person)
-      : person + "-" + action;
+  action === "launch" || action === "landing"
+    ? abilityArt(person) === "ability-glide"
+      ? action === "launch"
+        ? "glide-launch"
+        : "glide-land"
+      : null
+    : action === "walk"
+      ? person
+      : action === "ability"
+        ? abilityArt(person)
+        : person + "-" + action;
 export default function SpriteStudio() {
   const [person, setPerson] = useState("masyn"),
     [action, setAction] = useState("walk"),
     [direction, setDirection] = useState(0),
-    [playing, setPlaying] = useState(true);
+    [playing, setPlaying] = useState(
+      () => !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+    ),
+    [speed, setSpeed] = useState(1);
   const asset = actionArt(person, action),
     sheet = sheets[asset] || sheets[person];
   const options = [
@@ -124,6 +137,17 @@ export default function SpriteStudio() {
               ))}
             </select>
           </label>
+          <label>
+            Playback speed
+            <select
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+            >
+              <option value={1}>Full speed</option>
+              <option value={0.5}>Half speed</option>
+              <option value={0.25}>Quarter speed</option>
+            </select>
+          </label>
           <button onClick={() => setPlaying(!playing)}>
             {playing ? "Pause animation" : "Play animation"}
           </button>
@@ -136,7 +160,15 @@ export default function SpriteStudio() {
             asset={sheet.id}
             direction={direction}
             playing={playing}
-            scale={5}
+            playbackRate={speed}
+            scale={Math.min(
+              5,
+              (sheet.detailVersion ? sheet.detailScale || 2 : 1) *
+                Math.min(
+                  285 / sheet.ch,
+                  260 / (sheet.previewWidth || sheet.cw),
+                ),
+            )}
             label={person + " " + action + " preview"}
           />
           <p>
@@ -154,7 +186,7 @@ export default function SpriteStudio() {
               setAction("walk");
             }}
           >
-            <SpritePose asset={c.id} scale={2} label={c.name} />
+            <SpritePose asset={c.id} playing={false} scale={2} label={c.name} />
             <span>{c.name}</span>
           </button>
         ))}

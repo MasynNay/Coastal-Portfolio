@@ -6,15 +6,17 @@ test("the standalone race completes with all five riders and releases its animat
   global.IS_REACT_ACT_ENVIRONMENT = true;
   jest.useFakeTimers();
   jest.spyOn(document, "hidden", "get").mockReturnValue(false);
-  let tick,
-    frame = 0;
+  // Race timing and the five rider previews each schedule their own frames.
+  // Run this frame's callbacks together and leave new requests for the next.
+  const queued = new Map();
+  let frame = 0;
   jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-    tick = callback;
-    return ++frame;
+    queued.set(++frame, callback);
+    return frame;
   });
-  const cancel = jest
-    .spyOn(window, "cancelAnimationFrame")
-    .mockImplementation(() => {});
+  jest.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    queued.delete(id);
+  });
   const host = document.createElement("div"),
     root = createRoot(host);
   try {
@@ -27,8 +29,11 @@ test("the standalone race completes with all five riders and releases its animat
       time <= 26000 && host.querySelector("button").disabled;
       time += 100
     ) {
-      const currentTick = tick;
-      act(() => currentTick(time));
+      act(() => {
+        for (const [id, callback] of [...queued]) {
+          if (queued.delete(id)) callback(time);
+        }
+      });
     }
     expect(host.querySelector(".arcade-race-result").textContent).toMatch(
       /The winner of this race is .+!/,
@@ -36,8 +41,9 @@ test("the standalone race completes with all five riders and releases its animat
     expect(host.querySelectorAll(".race-crown")).toHaveLength(1);
     expect(host.querySelector("button").disabled).toBe(false);
     act(() => host.querySelector("button").click());
+    expect(queued.size).toBeGreaterThan(0);
     act(() => root.unmount());
-    expect(cancel).toHaveBeenCalled();
+    expect(queued.size).toBe(0);
   } finally {
     jest.restoreAllMocks();
     jest.useRealTimers();

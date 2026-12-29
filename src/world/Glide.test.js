@@ -1,4 +1,4 @@
-import { planGlide, glideVisual, glideDurationMs } from "./Glide";
+import { planGlide, glideVisual, glideDurationMs, glideCamera } from "./Glide";
 import { startAbility } from "./Abilities";
 import { canStand } from "./navigation";
 import { obstacles, roomObstacles } from "./config";
@@ -70,4 +70,59 @@ test("a planned circle stays within the room and cannot cross the perimeter fenc
     }
   }
   expect(planGlide(startAbility(actor, 0), () => false)).toBe(null);
+});
+test("level takeoff and landing meet the arc without a jump in height or bank", () => {
+  const effect = planGlide(startAbility(actor, 0), () => true);
+  for (const t of [650, 3250]) {
+    const a = glideVisual(effect, t - 0.001),
+      b = glideVisual(effect, t);
+    expect(a.lift).toBeCloseTo(b.lift, 5);
+    expect(a.bank || 0).toBeCloseTo(b.bank || 0, 5);
+  }
+});
+test("at maximum zoom the pilot and both tips stay inside phone, landscape and desktop canvases", () => {
+  for (const [width, height] of [
+    [320, 680],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    for (let direction = 0; direction < 8; direction++) {
+      const effect = planGlide(
+        startAbility({ ...actor, direction }, 0),
+        () => true,
+      );
+      const home = { x: effect.x, z: effect.z - 1 },
+        scale =
+          Math.max(width < 600 ? 28 : 13, Math.min(width / 25, height / 17)) *
+          3;
+      for (let t = 650; t < 3250; t += 60) {
+        const pose = glideVisual(effect, t);
+        const { unit, focus } = glideCamera(
+          home,
+          scale,
+          width,
+          height,
+          0.55,
+          pose,
+          2.25,
+        );
+        const x = width / 2 + unit * (pose.x - focus.x),
+          y = height * 0.55 + unit * (pose.z - focus.z);
+        expect(Math.min(x, width - x) / unit).toBeGreaterThan(2.93);
+        expect(y / unit - pose.lift).toBeGreaterThan(4.25);
+        expect(height - y).toBeGreaterThan(0);
+      }
+      expect(
+        glideCamera(
+          home,
+          scale,
+          width,
+          height,
+          0.55,
+          glideVisual(effect, 3899),
+          2.25,
+        ),
+      ).toEqual({ unit: scale, focus: home });
+    }
+  }
 });

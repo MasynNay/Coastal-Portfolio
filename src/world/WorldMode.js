@@ -20,6 +20,7 @@ import IslandJournal, { islandSecrets } from "./IslandJournal";
 import { readShells } from "./Shells";
 import BrandMark from "../components/BrandMark";
 import AxolotlGame from "./AxolotlGame";
+import { moves } from "./CharacterMoves";
 import { characterAbility } from "./Abilities";
 import Aquariums from "./Aquariums";
 import CollectingHelp from "./CollectingHelp";
@@ -239,6 +240,7 @@ function panelTitle(dialog) {
 export default function WorldMode() {
   const miniPlayer = useRef(null),
     popupPlayer = useRef(null),
+    pendingMove = useRef(null),
     pendingRide = useRef(null);
   const mapLocation = useRef({
     position: { x: 0, z: 9 },
@@ -523,6 +525,14 @@ export default function WorldMode() {
     audio.current?.scene({ paused, room: status.room });
     // Closing a panel unfreezes and clears movement first. Queue rental walks
     // after that step so the new route isn't immediately canceled by unfreezing.
+    if (!paused && pendingMove.current) {
+      const name = pendingMove.current;
+      pendingMove.current = null;
+      if (!engine.current?.performMove(name))
+        announce(
+          "Stand on land and finish your current activity to try a move.",
+        );
+    }
     if (!paused && pendingRide.current) {
       const id = pendingRide.current;
       pendingRide.current = null;
@@ -985,6 +995,34 @@ export default function WorldMode() {
                 Design clothes for your current character or switch explorers.
                 Custom looks stay on when you enter a home.
               </p>
+              <div
+                className="island-moves"
+                role="group"
+                aria-label="Character moves"
+              >
+                {Object.entries(moves).map(([key, move]) => (
+                  <button
+                    key={key}
+                    onClick={() => {
+                      pendingMove.current = key;
+                      setMenu(null);
+                    }}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 40 26">
+                      <path
+                        d={
+                          key === "hop"
+                            ? "M2 22Q10 0 17 22Q26 -13 37 22m-7-3 7 3 1-7"
+                            : key === "spin"
+                              ? "M12 7Q3 6 3 12C3 24 37 24 37 12Q37 6 25 6m-6-3v20m-8-7 7 5-8 3"
+                              : "M8 21C-5 -2 36 -5 33 13C31 26 11 24 13 12Q14 6 21 10m-5 3 6-2-2-6"
+                        }
+                      />
+                    </svg>
+                    {move.label}
+                  </button>
+                ))}
+              </div>
               <div className="world-character-grid">
                 {characters.map((c) => (
                   <button

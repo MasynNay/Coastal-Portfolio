@@ -63,7 +63,7 @@ export const artwork = Object.fromEntries(
 );
 // Keep the artwork used by the current scene, plus recently used images when
 // there is room. Costume changes must not accumulate unused decoded atlases.
-export function createArtCache({ maxBytes = 192 * 1024 * 1024 } = {}) {
+export function createArtCache({ maxBytes = 192 * 1024 * 1024, prepare } = {}) {
   const images = new Map(),
     pending = new Map(),
     active = new Set();
@@ -138,8 +138,20 @@ export function createArtCache({ maxBytes = 192 * 1024 * 1024 } = {}) {
           } catch {
             /* onload is sufficient in older browsers. */
           }
-          if (generation === started) retain(key, image, data);
-          resolve(image);
+          if (generation !== started) {
+            resolve(image);
+            return;
+          }
+          let ready = image;
+          if (prepare) {
+            try {
+              ready = prepare(image, data);
+            } catch {
+              /* The original texture still works without an offscreen canvas. */
+            }
+          }
+          retain(key, ready, data);
+          resolve(ready);
         };
         image.onerror = () => reject(new Error(`Could not load ${data.src}`));
         image.src = imageSource(data);
@@ -210,7 +222,14 @@ export function drawSprite(
     ? (value) => Math.round(value * pixelRatio) / pixelRatio
     : (value) => value;
   ctx.translate(snap(x), snap(y));
-  if (motion?.rotate) ctx.rotate(motion.rotate);
+  if (motion?.rotate) {
+    const pivot = motion.pivot
+      ? (height * motion.pivot * sheet.bodyHeight) / sheet.ch
+      : 0;
+    if (pivot) ctx.translate(0, -pivot);
+    ctx.rotate(motion.rotate);
+    if (pivot) ctx.translate(0, pivot);
+  }
   if (motion?.scaleX || motion?.scaleY)
     ctx.scale(motion.scaleX ?? 1, motion.scaleY ?? 1);
   const anchor =
